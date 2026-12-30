@@ -3,7 +3,8 @@
 Static HTML, CSS and JavaScript. No framework and no build step needed to host it.
 
     docs/                 The website. GitHub Pages serves this folder.
-      *.html              22 pages, plus 404.html
+      index.html          Homepage
+      about-us/ ...       One folder per page, so addresses have no .html: /about-us/
       assets/             CSS, JavaScript, images and the Poppins font
     src/
       content.py          All text, contact details and settings
@@ -23,9 +24,11 @@ Change text in `src/content.py`, or layout in `src/build.py`, then run (Python 3
 
     python3 src/build.py
 
+Templates still write links as `about-us.html`; the build turns them into `/about-us/`.
+
 This rewrites every HTML file in `docs/`, including the shared header and footer. HTML edited by hand is overwritten by the next build. To edit HTML directly instead, delete `src/`. CSS, JavaScript and images are edited in `docs/assets/`; the build does not touch them.
 
-Preview: `python3 -m http.server 8000 -d docs`, then open http://localhost:8000
+Preview: `python3 -m http.server 8000 -d docs`, then open http://localhost:8000. Do not open the files by double-clicking, because links between folders need a server.
 
 ## Adding a case study, question or office
 
@@ -52,12 +55,20 @@ All animation is plain CSS in the "Motion" section at the end of `docs/assets/cs
 
 Visitors who have turned on "reduce motion" on their device see a still page.
 
+## Search engine settings
+
+- Titles, descriptions and page headings: `SEO` in `src/content.py`, one line per page.
+- Extra text on platform pages: `PLATFORM_MORE` in the same file.
+- `build.py` adds the structured data (company, services, breadcrumbs, questions) by itself.
+- The image shown when a link is shared: `docs/assets/img/share.jpg`, 1200 x 630 pixels.
+
+The preview in `docs/` carries a `noindex` tag on purpose, so it does not compete with acclence.com in Google.
+
 ## Go live on acclence.com
 
-1. Set `staging=False` in `src/content.py` and rebuild. This removes the `noindex` tag and adds canonical links and `sitemap.xml`.
-2. Set `form_endpoint`.
-3. Redirect the old addresses. Page names are unchanged, so on Apache this is enough in `.htaccess`:
+1. Set `form_endpoint` in `src/content.py`.
+2. Run `python3 src/build.py --live`. This creates a `live/` folder without the `noindex` tag, and with `sitemap.xml`, `robots.txt` and `.htaccess`.
+3. Take a backup of the current site, then upload everything in `live/`, including the hidden file `.htaccess`, to the web root. Remove the old `.php` pages.
+4. Open `https://acclence.com/about-us.php`. It should move to `/about-us/`. The rules in `.htaccess` need an Apache server; on another server, set up the same redirects there.
 
-       RewriteEngine On
-       RewriteRule ^index\.php$ / [R=301,L]
-       RewriteRule ^(.+)\.php$ /$1.html [R=301,L]
+Do not publish `docs/` on acclence.com, because Google would remove the site from its results.

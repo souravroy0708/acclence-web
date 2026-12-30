@@ -245,6 +245,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .proof .more{color:inherit}
 .proof :focus-visible{outline-color:var(--white)}
 
+.qa h3{padding-top:18px;border-top:1px solid var(--rule)}
+.qa p{max-width:42em;margin:6px 0 18px}
+.detail article .links{margin-top:28px;max-width:none}
+
 /* Questions */
 .faq{padding-block:var(--gap);background:var(--mist)}
 .faq .wrap{display:grid;grid-template-columns:.75fr 1.25fr;gap:clamp(32px,6vw,88px);align-items:start}

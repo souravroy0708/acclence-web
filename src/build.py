@@ -1,11 +1,29 @@
 #!/usr/bin/env python3
-"""Builds every page in docs/ from content.py. Standard library only.  Usage: python3 src/build.py"""
+"""Builds the website from content.py. Standard library only.
+
+  python3 src/build.py          preview for GitHub Pages, in docs/ (hidden from search engines)
+  python3 src/build.py --live   version for acclence.com, in live/ (search engines welcome)
+"""
 import json
+import re
+import shutil
+import sys
+from datetime import date
 from html import escape as e
 from pathlib import Path
-from content import (AUTOMATION, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PRINCIPLES, PROCESS, SERVICES, SITE, STATS)
+from content import (AUTOMATION, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PLATFORM_MORE, PRINCIPLES, PROCESS, SEO, SERVICES, SITE, STATS)
 
-OUT = Path(__file__).resolve().parent.parent / "docs"
+ROOT = Path(__file__).resolve().parent.parent
+LIVE = "--live" in sys.argv
+OUT = ROOT / ("live" if LIVE else "docs")
+if LIVE:
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(ROOT / "docs" / "assets", OUT / "assets")
+else:  # remove pages from earlier builds; assets stay
+    for old in [*OUT.glob("*.html"), *OUT.glob("*/index.html")]:
+        old.unlink()
+        if old.parent != OUT:
+            old.parent.rmdir()
 IMG = "assets/img/"
 
 ICONS = {
@@ -47,9 +65,23 @@ def img(name, alt, w, h, cls="", lazy=True):
     return f'<img{c} src="{IMG}{name}.webp" alt="{e(alt)}" width="{w}" height="{h}"{" loading=lazy" if lazy else ""}>'
 
 
+def size(name):
+    """Width and height of a WebP file, so the page does not move while it loads."""
+    b = (ROOT / "docs" / IMG / f"{name}.webp").read_bytes()
+    kind = b[12:16]
+    if kind == b"VP8X":
+        w, h = int.from_bytes(b[24:27], "little") + 1, int.from_bytes(b[27:30], "little") + 1
+    elif kind == b"VP8L":
+        n = int.from_bytes(b[21:25], "little")
+        w, h = (n & 0x3FFF) + 1, (n >> 14 & 0x3FFF) + 1
+    else:
+        w, h = int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+    return f'width="{w}" height="{h}"'
+
+
 def logo_or_name(p):
     if p["logo"]:
-        return f'<span class="plogo"><img src="{IMG}p-{p["logo"]}.webp" alt="" loading="lazy"></span>'
+        return f'<span class="plogo"><img src="{IMG}p-{p["logo"]}.webp" alt="" {size("p-" + p["logo"])} loading="lazy"></span>'
     return f'<h3 class="plogo plogo-text">{e(p["name"])}</h3>'
 
 
@@ -82,9 +114,54 @@ def social():
     return "".join(f'<a href="{e(SITE[k])}" aria-label="{label}">{icon(k)}</a>' for k, label in links)
 
 
+def address(slug):
+    return SITE["url"] + ("" if slug == "index" else slug + "/")
+
+
+def clean_links(html, slug):
+    """Templates link to name.html. Each page is published as name/index.html, so its address is /name/."""
+    up = "./" if slug == "index" else "../"
+    html = re.sub(r'href="index\.html([#?][^"]*)?"', lambda m: f'href="{up}{m[1] or ""}"', html)
+    html = re.sub(r'href="([a-z-]+)\.html([#?][^"]*)?"', lambda m: f'href="{up}{m[1]}/{m[2] or ""}"', html)
+    return re.sub(r'(href|src|srcset)="assets/', lambda m: f'{m[1]}="{up}assets/', html)
+
+
+def structured_data(slug, title, desc, section):
+    """Facts for search engines, in schema.org format. Everything here is also visible on the site."""
+    org = SITE["url"] + "#organization"
+    places = [("130 N Preston Road, Suite #224", "Prosper", "TX", "75078", "US"),
+              ("37 Trevor Toms Dr", "Acacia Gardens", "NSW", "2763", "AU"), (None, "Bangalore", None, None, "IN")]
+    addresses = [{k: v for k, v in {"@type": "PostalAddress", "streetAddress": a, "addressLocality": c, "addressRegion": r,
+                                    "postalCode": z, "addressCountry": n}.items() if v} for a, c, r, z, n in places]
+    graph = [{"@type": "WebPage", "@id": address(slug), "url": address(slug), "name": title, "description": desc,
+              "isPartOf": {"@id": SITE["url"] + "#website"}, "about": {"@id": org}}]
+    if slug in ("index", "about-us", "contact-us"):
+        graph.append({"@type": "Organization", "@id": org, "name": SITE["name"], "url": SITE["url"], "email": SITE["email"],
+                      "logo": SITE["url"] + IMG + "favicon-192.png", "image": SITE["url"] + IMG + "share.jpg",
+                      "description": SEO["index"][1], "address": addresses, "sameAs": [SITE["linkedin"], SITE["facebook"]],
+                      "knowsAbout": [s["name"] for s in SERVICES] + [p["name"] for p in PLATFORMS]})
+    if slug == "index":
+        graph.append({"@type": "WebSite", "@id": SITE["url"] + "#website", "url": SITE["url"], "name": SITE["name"], "publisher": {"@id": org}})
+        graph.append({"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]})
+    else:
+        trail = [("Home", "index")]
+        if section and section != slug:
+            trail.append(({"services": "Services", "solutions": "iPaaS solutions"}[section], section))
+        trail.append((SEO[slug][0].split(" | ")[0] if len(SEO[slug]) < 3 else SEO[slug][2], slug))
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": address(x)} for i, (n, x) in enumerate(trail, 1)]})
+    if section in ("services", "solutions") and section != slug:
+        graph.append({"@type": "Service", "name": SEO[slug][2], "description": desc, "url": address(slug),
+                      "provider": {"@type": "Organization", "@id": org, "name": SITE["name"], "url": SITE["url"]}})
+    return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c") + "</script>\n"
+
+
 def page(slug, title, desc, body, section=None):
     m = SITE["email"]
-    robots = '<meta name="robots" content="noindex">\n' if SITE["staging"] else f'<link rel="canonical" href="https://acclence.com/{"" if slug == "index" else slug + ".html"}">\n'
+    title, desc = SEO[slug][:2]
+    url = address(slug)
+    share = SITE["url"] + IMG + "share.jpg"
+    robots = (f'<link rel="canonical" href="{url}">\n<meta name="robots" content="max-image-preview:large">\n' if LIVE
+              else '<meta name="robots" content="noindex">\n')
     # The contact page already lists every office, so it skips this bar
     offices = "" if slug == "contact-us" else f"""<section class="offices" aria-label="Offices"><div class="wrap">
 <div>{icon("pin")}<h2>Headquarters</h2><p>{SITE["hq"]}</p></div>
@@ -92,13 +169,10 @@ def page(slug, title, desc, body, section=None):
 <a class="btn btn-line" href="mailto:{m}">{icon("mail")}{m}</a>
 </div></section>
 """
-    org = ""
-    if slug == "index":
-        org = '<script type="application/ld+json">' + json.dumps({
-            "@context": "https://schema.org", "@type": "Organization", "name": SITE["name"], "url": "https://acclence.com/",
-            "logo": "https://acclence.com/assets/img/favicon-192.png", "email": SITE["email"], "description": desc,
-            "sameAs": [SITE["linkedin"], SITE["facebook"]],
-            "location": [{"@type": "Place", "address": a} for a in (SITE["hq"], SITE["australia"] + ", Australia", SITE["offshore"])]}) + "</script>\n"
+    first = ""
+    if slug == "index":  # fetch the main photo early
+        first = (f'<link rel="preload" as="image" href="{IMG}hero-m.webp" media="(max-width:760px)">\n'
+                 f'<link rel="preload" as="image" href="{IMG}hero.webp" media="(min-width:761px)">\n')
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -109,13 +183,20 @@ def page(slug, title, desc, body, section=None):
 {robots}<meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Acclence">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{share}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Acclence. Your systems, working as one business.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#263045">
 <script>{THEME}</script>
 <link rel="icon" type="image/png" sizes="48x48" href="{IMG}favicon-48.png">
 <link rel="apple-touch-icon" href="{IMG}favicon-192.png">
 <link rel="preload" href="assets/fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css">
-{org}</head>
+{first}<link rel="stylesheet" href="assets/css/style.css">
+{structured_data(slug, title, desc, section)}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="topbar" role="region" aria-label="Contact details"><div class="wrap">
@@ -146,17 +227,20 @@ def page(slug, title, desc, body, section=None):
 </body>
 </html>
 """
-    (OUT / f"{slug}.html").write_text(html, encoding="utf-8")
+    folder = OUT if slug == "index" else OUT / slug
+    folder.mkdir(exist_ok=True)
+    (folder / "index.html").write_text(clean_links(html, slug), encoding="utf-8")
     pages.append(slug)
 
 
-def band(h1, trail=()):
+def band(name, trail=(), h1=None):
+    h1 = h1 or name
     crumbs = '<li><a href="index.html">Home</a></li>' + "".join(f'<li><a href="{s}.html">{e(n)}</a></li>' for s, n in trail)
-    return f'<div class="band"><div class="wrap"><h1>{e(h1)}</h1><nav aria-label="Breadcrumb"><ol>{crumbs}<li aria-current="page">{e(h1)}</li></ol></nav></div></div>'
+    return f'<div class="band"><div class="wrap"><h1>{e(h1)}</h1><nav aria-label="Breadcrumb"><ol>{crumbs}<li aria-current="page">{e(name)}</li></ol></nav></div></div>'
 
 
 def clients():
-    logos = "".join(f'<li><img src="{IMG}c-{k}.webp" alt="{e(n)}" class="c-{k}"></li>' for k, n in CLIENTS)
+    logos = "".join(f'<li><img src="{IMG}c-{k}.webp" alt="{e(n)}" {size("c-" + k)} class="c-{k}"></li>' for k, n in CLIENTS)
     return f'<section class="clients"><div class="wrap"><h2>Our clients</h2><button type="button" class="pause" hidden>Pause</button></div><div class="wrap rail"><div class="track"><ul>{logos}</ul></div></div></section>'
 
 
@@ -246,7 +330,13 @@ def detail(s, items, side_title, section, section_name, extra="", head=""):
     steps = f'<h2>{e(s["flow_title"])}</h2>{flow_list(s["flow"], "light")}' if s.get("flow") else ""
     signs = f'<div class="signs"><h2>Signs you may need this</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in s["signs"])}</ul></div>' if s.get("signs") else ""
     evidence = proof(s["proof"]) if s.get("proof") else ""
-    body = (band(s["name"], [(section, section_name)]) +
+    if s["slug"] in PLATFORM_MORE:
+        fit, qa = PLATFORM_MORE[s["slug"]]
+        signs = f'<div class="signs"><h2>A good fit when</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in fit)}</ul></div>'
+        asked = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in qa)
+        evidence += (f'<h2>Questions about {e(s["name"])}</h2><div class="qa">{asked}</div>'
+                     '<p class="links"><a class="more" href="solutions.html">Compare all nine platforms</a><a class="more" href="cloud-integration.html">Our cloud integration services</a></p>')
+    body = (band(s["name"], [(section, section_name)], SEO[s["slug"]][2]) +
             f'<div class="wrap detail"><article>{head}<p class="lead">{e(lead)}</p>{paras}{signs}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats">{feats}</dl>{evidence}</article>'
             f'{aside(items, s["slug"], side_title, s["slug"])}</div>' + extra + closing())
     page(s["slug"], f'{s["name"]} | Acclence', lead, body, section)
@@ -270,7 +360,7 @@ page("index", "Acclence | Data and application integration consulting",
      "Stop retyping data between systems. Acclence connects cloud applications, on-premise systems and data warehouses, with 18 years of experience.",
      f"""<section class="hero"><picture><source media="(max-width:760px)" srcset="{IMG}hero-m.webp"><img src="{IMG}hero.webp" alt="" width="1920" height="850" fetchpriority="high"></picture>
 <div class="wrap"><div class="hero-text"><h1>{rise("Your systems, working as one business")}</h1>
-<p>We connect the applications and data your company runs on, so people stop retyping information and start trusting it.</p>
+<p>Our data and application integration services connect what your company runs on, so people stop retyping information and start trusting it.</p>
 <p class="actions"><a class="btn" href="contact-us.html">Discuss your project</a><a class="btn btn-ghost" href="#projects">See our results</a></p></div></div></section>
 <div class="wrap"><ul class="strip">
 <li>{icon("shield")}<div><h2>18 years of experience</h2><p>In data and application integration.</p></div></li>
@@ -336,7 +426,9 @@ for key, site in (("informatica", "informatica.com"), ("workato", "workato.com")
                  f'<p class="links"><a class="more" href="{p["slug"]}.html">Our {e(p["name"])} services</a><a href="https://www.{site}/">Visit {site}</a></p></div></li>')
 page("partner", "Partnerships | Acclence", "Acclence partners with Informatica and Workato.",
      band("Partnerships") + f'<section class="plat-sec"><div class="wrap"><div class="intro"><h2>Our partnerships</h2><p>We work with integration vendors whose platforms we know well.</p></div><ul class="platforms two">{partners}</ul></div></section>' + clients() + closing("Interested in partnering with us?", "Tell us about your platform or practice.", "Contact us"))
-ind = "".join(f'<li>{icon(i)}<div><h3>{e(n)}</h3><p>{e(d)}</p></div></li>' for n, i, d in INDUSTRIES)
+STORY = {"factory": "manufacturing", "truck": "logistics"}
+ind = "".join(f'<li>{icon(i)}<div><h3>{e(n)}</h3><p>{e(d)}</p>'
+              + (f'<p><a class="more" href="case-studies.html#{STORY[i]}">Read our {STORY[i]} case study</a></p>' if i in STORY else "") + "</div></li>" for n, i, d in INDUSTRIES)
 page("industries", "Industries | Acclence", "Data and application integration for manufacturing, logistics, energy, hospitality, non-profits, software and media.",
      band("Industries") + f'<section class="inds"><div class="wrap split"><div class="stick"><h2>What integration can do in your industry</h2><p>Every sector has its own systems, and its own gaps between them. These are common places to start.</p><a class="btn" href="contact-us.html">Discuss your project</a></div><ul>{ind}</ul></div></section>' + cases() + clients())
 areas = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in SERVICES[3]["items"])
@@ -369,12 +461,15 @@ page("contact-us", "Contact us | Acclence", "Contact Acclence in Prosper, Texas,
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Acclence</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;font:18px/1.6 Poppins,system-ui,sans-serif;color:#263045;background:#f3f6fb}h1{font-size:40px;line-height:1.15;margin:0 0 12px}a{color:#b9450d;font-weight:600}.dark body{color:#f2f5fa;background:#121927}.dark a{color:#ff9763}</style><script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.className="dark"}catch(e){}</script></head>
 <body><h1>We can’t find that page</h1><p>It may have moved. <a id="home" href="/">Go to the Acclence home page</a>.</p>
-<script>if(/\\.github\\.io$/.test(location.hostname)){var s=location.pathname.split("/")[1];document.getElementById("home").href="/"+(s?s+"/":"")}</script></body></html>
+<script>if(/\\.github\\.io$/.test(location.hostname)){var s=location.pathname.split("/")[1];document.getElementById("home").href="/"+(s?s+"/":"")}
+var m=location.pathname.match(/^(.*\\/)([a-z-]+)\\.html$/);if(m)location.replace(m[1]+(m[2]==="index"?"":m[2]+"/")+location.search+location.hash)</script></body></html>
 """, encoding="utf-8")
-(OUT / ".nojekyll").touch()
-sm = OUT / "sitemap.xml"
-if SITE["staging"]:
-    sm.unlink(missing_ok=True)
+if LIVE:
+    today = date.today().isoformat()
+    (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                     + "".join(f"<url><loc>{address(p)}</loc><lastmod>{today}</lastmod></url>\n" for p in pages) + "</urlset>\n")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE['url']}sitemap.xml\n")
+    shutil.copy(ROOT / "src" / "htaccess.txt", OUT / ".htaccess")
 else:
-    sm.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f'<url><loc>https://acclence.com/{"" if p == "index" else p + ".html"}</loc></url>\n' for p in pages) + "</urlset>\n")
+    (OUT / ".nojekyll").touch()
 print(f"Built {len(pages)} pages + 404 into {OUT}")

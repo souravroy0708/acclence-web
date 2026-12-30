@@ -2,6 +2,7 @@
 
 SITE = dict(
     name="Acclence",
+    url="https://acclence.com/",
     email="info@acclence.com",
     hr_email="hr@acclence.com",
     hq="130 N Preston Road, Suite #224, Prosper, TX 75078",
@@ -16,8 +17,6 @@ SITE = dict(
     whatsapp="https://api.whatsapp.com/send?phone=91&text=Hi",
     # Form service URL (Formspree, your own API...). Empty = the form opens the visitor's email app.
     form_endpoint="",
-    # True adds a noindex tag so the preview does not compete with acclence.com. Set False at go-live.
-    staging=True,
 )
 
 STATS = [("18", "years of experience"), ("175+", "integrations"), ("35+", "projects"), ("10+", "happy clients")]
@@ -275,3 +274,61 @@ CHOOSER = [
     ("Extend the Oracle applications you already run", ["oracle-integration-cloud"]),
     ("Start from templates and run in the cloud, on-premise or both", ["jitterbit"]),
 ]
+
+# Search titles (under 60 characters) and descriptions (about 120 to 155), one per page.
+# The optional third value is the page heading, when it should say more than the menu label.
+SEO = {
+    "index": ("Data and Application Integration Services | Acclence", "Acclence connects cloud applications, on-premise systems and data warehouses. 18 years of integration experience, with teams in Texas, Australia and India."),
+    "about-us": ("About Acclence | Data Integration Consultants, Texas", "Meet Acclence, a data and application integration consultancy based in Prosper, Texas, with 18 years of experience and teams in Australia and India."),
+    "services": ("Integration, BI, Big Data and IT Staffing | Acclence", "Five services for connected business systems: BI and data warehousing, cloud integration, big data, technology staffing and workflow automation."),
+    "case-studies": ("Integration Case Studies with Results | Acclence", "See how Acclence cut document processing time by 75%, sped up orders by 40% and opened legacy ERP data to new apps, in three integration case studies."),
+    "bi-data-warehousing": ("BI and Data Warehousing Services | Acclence", "Bring data from every system into one warehouse, with ETL, migration, reports and dashboards your teams can trust. BI consulting from Acclence.", "BI and data warehousing services"),
+    "cloud-integration": ("Cloud Integration Services and iPaaS | Acclence", "Connect cloud and on-premise applications with iPaaS specialists. Data integration for AWS, Azure, Google and Oracle clouds, on nine platforms.", "Cloud integration services"),
+    "big-data": ("Big Data Consulting Services | Acclence", "Big data strategy, architecture, implementation and support. Acclence helps you turn large, scattered data into answers your business can act on.", "Big data consulting services"),
+    "technology-staffing": ("IT Staffing: Permanent and Contract | Acclence", "Hire screened IT professionals for development, infrastructure, functional IT, and data and analytics. Permanent and contract staffing from Acclence.", "Technology staffing services"),
+    "solutions": ("iPaaS Solutions: Compare Nine Platforms | Acclence", "Compare Informatica, MuleSoft, Boomi, Oracle, SnapLogic, Jitterbit, Workato, Celigo and IBM Cast Iron, and find the iPaaS that fits your systems."),
+    "informatica-cloud": ("Informatica Cloud Integration Services | Acclence", "Informatica Cloud consulting for batch and real-time integration, data quality and master data management across cloud and on-premise systems.", "Informatica Cloud integration services"),
+    "mulesoft": ("MuleSoft Integration Services and RPA | Acclence", "MuleSoft consulting for API-led integration and RPA. See three projects in logistics, retail and manufacturing, with measured results.", "MuleSoft integration services"),
+    "dell-boomi": ("Boomi Integration Services and Consulting | Acclence", "Boomi consulting for cloud, SaaS, on-premise and B2B integration. Connect your applications and trading partners on one cloud-native platform.", "Boomi integration services"),
+    "oracle-integration-cloud": ("Oracle Integration Cloud Services | Acclence", "Oracle Integration Cloud consulting: connect Oracle and third-party applications, automate approvals and monitor every integration in one place.", "Oracle Integration Cloud services"),
+    "snaplogic": ("SnapLogic Integration Services | Acclence", "SnapLogic consulting for IT and business teams. Build integrations visually with pre-built Snaps for order to cash, hire to retire and more.", "SnapLogic integration services"),
+    "jitterbit": ("Jitterbit Integration Services | Acclence", "Jitterbit consulting: connect applications with templates, deploy in the cloud, on-premise or both, and monitor everything in real time.", "Jitterbit integration services"),
+    "workato": ("Workato Automation and Integration Services | Acclence", "Workato consulting from an Acclence team that automates workflows such as quote to cash across Salesforce, NetSuite and other applications.", "Workato automation services"),
+    "celigo": ("Celigo Integration Services for NetSuite | Acclence", "Celigo consulting for NetSuite and other SaaS applications. Start with a ready-made connector or build on the full integration platform.", "Celigo integration services"),
+    "websphere": ("IBM WebSphere Cast Iron Integration | Acclence", "IBM WebSphere Cast Iron consulting: connect cloud and on-premise applications through configuration, templates and near real-time synchronization.", "IBM WebSphere Cast Iron integration"),
+    "partner": ("Partnerships: Informatica and Workato | Acclence", "Acclence works in partnership with Informatica and Workato to deliver data integration and workflow automation for cloud and on-premise systems."),
+    "industries": ("Data Integration by Industry | Acclence", "Integration ideas for manufacturing, food, hospitality, logistics, energy, non-profits, software and media, with case studies from real projects."),
+    "career": ("Integration and IT Careers | Acclence", "Looking for permanent or contract IT work? Send your CV to Acclence for roles in development, infrastructure, functional IT, and data and analytics."),
+    "contact-us": ("Contact Acclence | Integration Consultants, Texas", "Tell Acclence which systems you need to connect. Offices in Prosper, Texas, Acacia Gardens, Australia, and Bangalore, India. We reply by email."),
+}
+
+# Extra depth for each platform page: when it fits, and two questions buyers search for
+PLATFORM_MORE = {
+    "informatica-cloud": (["Data quality matters as much as moving the data.", "You need one agreed record for customers, products or suppliers.", "You run both scheduled and real-time integrations."],
+        [("Is Informatica Cloud only for cloud systems?", "No. It connects cloud, on-premise, mobile and social data sources, so older systems can take part."),
+         ("How is it different from point-to-point integration?", "Point-to-point links connect two systems at a time. Informatica Cloud manages integration, data quality and master data in one suite, so there are fewer separate links to maintain.")]),
+    "mulesoft": (["Several new apps or portals need the same underlying data.", "You want central control over who can reach which system.", "Some of your systems have no API and need RPA."],
+        [("What is API-led integration?", "Each system gets a reusable API. Those APIs are combined into business processes, and then shaped for each app or portal. New projects reuse what exists instead of starting again."),
+         ("Can MuleSoft connect systems that have no API?", "Yes, with MuleSoft RPA. In our logistics project, a bot enters data into an AS/400 mainframe and a customs portal that have no API.")]),
+    "dell-boomi": (["Most of your applications are SaaS or cloud-based.", "You exchange data with suppliers, customers or partners.", "You want one platform for cloud, on-premise and B2B integration."],
+        [("Is Boomi the same as Dell Boomi?", "Yes. Boomi was part of Dell for several years and is now an independent company, so you may see both names."),
+         ("Can Boomi reach on-premise systems?", "Yes. The platform runs in the cloud and supports integration between cloud applications and systems in your own data center.")]),
+    "oracle-integration-cloud": (["Oracle applications are at the center of your business.", "You need to connect them to systems from other vendors.", "Your processes include approvals or other human steps."],
+        [("Does it work with applications that are not from Oracle?", "Yes. It includes adapters for third-party applications as well as Oracle’s own."),
+         ("Can it automate approvals?", "Yes. Process automation covers steps that need a person, alongside the data that moves between systems.")]),
+    "snaplogic": (["Business teams want to build some integrations themselves.", "You have many similar integrations across departments.", "You want to begin from proven patterns."],
+        [("What is a Snap?", "A Snap is a ready-made building block that connects to one application or performs one task. Snaps are joined visually to form a complete integration."),
+         ("Do you need developers to use SnapLogic?", "Not for every integration. The visual designer lets business users and integration specialists build without coding, while IT keeps an overview.")]),
+    "jitterbit": (["You want to start from templates instead of a blank page.", "Integrations must run in the cloud, on-premise or both.", "You plan to add AI features to existing applications."],
+        [("Where can Jitterbit integrations run?", "Fully in the cloud, on-premise, or as a hybrid of the two. Smart Agents handle security and performance where the integration runs."),
+         ("Can Jitterbit reuse our existing code?", "Yes. Existing code, business logic and applications can be reused in new integrations.")]),
+    "workato": (["Workflows cross several applications, such as quote to cash.", "Business and IT teams will build automations together.", "You need custom connectors for some applications."],
+        [("What can Workato automate?", "Workflows that cross applications. In quote to cash, for example, data moves between Salesforce, NetSuite and Apttus without being typed in again."),
+         ("What if there is no connector for our application?", "Workato has a configurable REST API connector, and a Connector SDK for building custom connectors.")]),
+    "celigo": (["NetSuite is one of your core systems.", "You use several specialist SaaS applications side by side.", "You want to begin with one connection and grow from there."],
+        [("Does Celigo only work with NetSuite?", "No. It began with a NetSuite connector and now offers a full integration platform for popular business applications."),
+         ("What is the difference between a Smart Connector and the platform?", "A Smart Connector is a ready-made link between particular applications. The complete iPaaS lets you build and manage your own integrations as well.")]),
+    "websphere": (["You already run Cast Iron and need to extend or maintain it.", "You connect SaaS applications to on-premise systems.", "You prefer configuration to custom code."],
+        [("Does Cast Iron need custom coding?", "Integrations are set up through a graphical interface, with templates for common scenarios, instead of custom code."),
+         ("Can it feed mobile applications?", "Yes. It can supply mobile apps with data and processes from other parts of the business.")]),
+}
