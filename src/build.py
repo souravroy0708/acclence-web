@@ -11,7 +11,9 @@ import sys
 from datetime import date
 from html import escape as e
 from pathlib import Path
-from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PLATFORM_MORE, PRINCIPLES, PROCESS, SEO, SERVICES, SITE, STATS)
+from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PLATFORM_MORE, PRINCIPLES, PROCESS, SEO, SERVICES, SITE, SLIDES, SLIDE_SECONDS, STATS)
+
+from diagrams import ARCHITECTURE, VISUALS
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = "--live" in sys.argv
@@ -276,6 +278,20 @@ def cases(title="Results from three projects"):
             f'<div class="tabs" role="tablist" aria-label="Project">{tabs}</div></div>{panels}</div></section>')
 
 
+def hero():
+    out = dots = ""
+    for i, x in enumerate(SLIDES):
+        tag, first = ("h1", ' fetchpriority="high"') if i == 0 else ("h2", ' loading="lazy"')
+        (a, to), (b, to2) = x["buttons"]
+        out += (f'<div class="hero-slide {x["side"]}{" on" if i == 0 else ""}" role="group" aria-roledescription="slide" aria-label="{i + 1} of {len(SLIDES)}">'
+                f'<picture><source media="(max-width:760px)" srcset="{IMG}{x["photo"]}-m.webp"><img src="{IMG}{x["photo"]}.webp" alt="" width="1920" height="850"{first}></picture>'
+                f'<div class="wrap"><div class="hero-text"><{tag} class="big">{rise(x["title"])}</{tag}><p>{e(x["text"])}</p>'
+                f'<p class="actions"><a class="btn" href="{to}">{e(a)}</a><a class="btn btn-ghost" href="{to2}">{e(b)}</a></p></div></div></div>')
+        dots += f'<button type="button" class="dot" aria-label="Show slide {i + 1}"{" aria-current=true" if i == 0 else ""}><span></span></button>'
+    return (f'<section class="hero" aria-roledescription="carousel" aria-label="Introduction" data-seconds="{SLIDE_SECONDS}" style="--seconds:{SLIDE_SECONDS}s"><div class="slides">{out}</div>'
+            f'<div class="slide-nav"><div class="wrap"><div>{dots}<button type="button" class="slide-pause">Pause</button></div></div></div></section>')
+
+
 def results_strip():
     cols = "".join(f'<li><p class="figure">{rise(c["results"][0][0])}</p><p><strong>{e(c["results"][0][1][0].upper() + c["results"][0][1][1:])}</strong>{e(c["title"])}</p>'
                    f'<a href="case-studies.html#{c["id"]}">{c["tab"]} case study</a></li>' for c in CASES)
@@ -283,11 +299,17 @@ def results_strip():
 
 
 def story(c):
-    built = "".join(f"<li>{e(x)}</li>" for x in c["full"]["solution"])
-    return (f'<article class="story" id="{c["id"]}"><div class="wrap"><div class="case-top"><div><h2>{e(c["title"])}</h2><p class="lead">{e(c["problem"])}</p></div>{results(c)}</div>'
+    if c.get("steps"):
+        how = f'<ol class="steps">{"".join(f"<li>{e(x)}</li>" for x in c["steps"])}</ol>'
+    else:
+        how = '<div class="layers">' + "".join(
+            f'<div><h4>{e(t)}</h4><p>{e(d)}</p>' + (f'<ul>{"".join(f"<li><strong>{e(a)}</strong> {e(b)}</li>" for a, b in parts)}</ul>' if parts else "") + "</div>"
+            for t, d, parts in c["layers"]) + "</div>"
+    return (f'<article class="story" id="{c["id"]}"><div class="wrap"><div class="case-top"><div><h2>{e(c["title"])}</h2></div>{results(c)}</div>'
             f'<dl class="facts"><div><dt>Industry</dt><dd>{c["tab"]}</dd></div><div><dt>Systems connected</dt><dd>{e(c["systems"])}</dd></div><div><dt>Approach</dt><dd>{e(c["approach"])}</dd></div></dl>'
-            f'{flow_list(c["flow"], "light")}'
-            f'<div class="built"><div><h3>What we built</h3><ul>{built}</ul></div><div><h3>What changed</h3><p>{e(c["full"]["outcome"])}</p></div></div></div></article>')
+            f'<div class="two"><div><h3>The challenge</h3>{"".join(f"<p>{e(x)}</p>" for x in c["challenge"])}</div><div><h3>The solution</h3><p>{e(c["build"])}</p></div></div>'
+            f'{ARCHITECTURE[c["id"]]}<h3 class="how">{"Step by step" if c.get("steps") else "What each layer does"}</h3>{how}'
+            f'<div class="outcomes"><h3>The results</h3><ul>{"".join(f"<li>{e(x)}</li>" for x in c["outcomes"])}</ul></div></div></article>')
 
 
 def proof(cid):
@@ -331,7 +353,11 @@ def aside(items, cur, title, q):
 
 
 def detail(s, items, side_title, section, section_name, extra="", head=""):
-    feats = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in s["items"])
+    def text(b):
+        return f'<ul>{"".join(f"<li>{e(x)}</li>" for x in b)}</ul>' if isinstance(b, list) else e(b)
+    feats = "".join(f"<div><dt>{e(a)}</dt><dd>{text(b)}</dd></div>" for a, b in s["items"])
+    three = " three" if isinstance(s["items"][0][1], list) else ""
+    visuals = "".join(VISUALS.get(s["slug"], []))
     paras = "".join(f"<p>{e(p)}</p>" for p in s["body"])
     lead = s.get("lead") or s["short"]
     steps = f'<h2>{e(s["flow_title"])}</h2>{flow_list(s["flow"], "light")}' if s.get("flow") else ""
@@ -344,7 +370,7 @@ def detail(s, items, side_title, section, section_name, extra="", head=""):
         evidence += (f'<h2>Questions about {e(s["name"])}</h2><div class="qa">{asked}</div>'
                      '<p class="links"><a class="more" href="solutions.html">Compare all nine platforms</a><a class="more" href="cloud-integration.html">Our cloud integration services</a></p>')
     body = (band(s["name"], [(section, section_name)], SEO[s["slug"]][2], BANDS.get(s["slug"])) +
-            f'<div class="wrap detail"><article>{head}<p class="lead">{e(lead)}</p>{paras}{signs}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats">{feats}</dl>{evidence}</article>'
+            f'<div class="wrap detail"><article>{head}<p class="lead">{e(lead)}</p>{paras}{signs}{visuals}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats{three}">{feats}</dl>{evidence}</article>'
             f'{aside(items, s["slug"], side_title, s["slug"])}</div>' + extra + closing())
     page(s["slug"], f'{s["name"]} | Acclence', lead, body, section)
 
@@ -365,10 +391,7 @@ steps = "".join(f'<li style="--i:{i - 1}">{img(f"step-{i}", "", 185, 185)}<h3>{e
 half = "".join(f'<li>{e(n)}</li>' for n, _, _ in INDUSTRIES)
 page("index", "Acclence | Data and application integration consulting",
      "Stop retyping data between systems. Acclence connects cloud applications, on-premise systems and data warehouses, with 18 years of experience.",
-     f"""<section class="hero"><picture><source media="(max-width:760px)" srcset="{IMG}hero-m.webp"><img src="{IMG}hero.webp" alt="" width="1920" height="850" fetchpriority="high"></picture>
-<div class="wrap"><div class="hero-text"><h1>{rise("Your systems, working as one business")}</h1>
-<p>Our data and application integration services connect what your company runs on, so people stop retyping information and start trusting it.</p>
-<p class="actions"><a class="btn" href="contact-us.html">Discuss your project</a><a class="btn btn-ghost" href="#projects">See our results</a></p></div></div></section>
+     f"""{hero()}
 <div class="wrap"><ul class="strip">
 <li>{icon("shield")}<div><h2>18 years of experience</h2><p>In data and application integration.</p></div></li>
 <li>{icon("clock")}<div><h2>24/7 support</h2><p><a href="mailto:{SITE["email"]}">{SITE["email"]}</a></p></div></li>

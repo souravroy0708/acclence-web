@@ -8,6 +8,7 @@ Static HTML, CSS and JavaScript. No framework and no build step needed to host i
       assets/             CSS, JavaScript, images and the Poppins font
     src/
       content.py          All text, contact details and settings
+      diagrams.py         All diagrams, drawn from data
       build.py            Page templates. Writes the HTML files in docs/
 
 ## Publish on GitHub Pages
@@ -35,6 +36,10 @@ Preview: `python3 -m http.server 8000 -d docs`, then open http://localhost:8000.
 - Case studies: `CASES` in `src/content.py`. Copy one entry and change it; the homepage tabs and the "Our work" page update themselves.
 - Common questions: `FAQ` in the same file.
 - Company figures: `STATS`. The homepage tiles and page descriptions also mention "18 years", so search for it in `src/` if that changes.
+
+## Homepage slides
+
+Text, photos and buttons are in `SLIDES` in `src/content.py`, and the time per slide is `SLIDE_SECONDS`. To add a slide, copy one entry and add two photos to `docs/assets/img/`: `name.webp` (1920 x 850) and `name-m.webp` (900 x 750).
 
 ## Light and dark version
 

@@ -58,12 +58,59 @@
       }), options);
       $$(targets).forEach(n => io.observe(n));
     };
-    watch('.flow, .line, .process ol, .figures, .draw', { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    watch('.graph, .flow, .line, .process ol, .figures, .draw', { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
     watch('.uncover', { rootMargin: '0px 0px -4% 0px' }); // photos start at once, so no empty space shows
     const setMotion = () => document.documentElement.classList.toggle('motion', !calm.matches);
     calm.addEventListener('change', setMotion);
     setMotion();
     new IntersectionObserver(([en]) => head.classList.toggle('stuck', !en.isIntersecting)).observe($('.topbar'));
+  }
+
+  // Homepage slides. They change by themselves, wait while someone is reading or using them, and can be paused.
+  const hero = $('.hero');
+  if (hero && $$('.hero-slide', hero).length > 1) {
+    const slides = $$('.hero-slide', hero), dots = $$('.dot', hero), stop = $('.slide-pause', hero);
+    let now = 0, paused = calm.matches, left = 0, since = 0, timer;
+    const length = Number(hero.dataset.seconds) * 1000;
+    const holds = new Set(); // pointer, focus, hidden, away
+    const run = () => {
+      clearTimeout(timer);
+      hero.classList.toggle('auto', !paused);
+      hero.classList.toggle('held', holds.size > 0);
+      if (!paused && !holds.size) { since = performance.now(); timer = setTimeout(() => show(now + 1), left); }
+    };
+    const show = n => {
+      now = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => { s.classList.toggle('on', i === now); s.inert = i !== now; });
+      dots.forEach((d, i) => { if (i === now) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+      left = length;
+      run();
+    };
+    const hold = (why, on) => {
+      if (on === holds.has(why)) return;
+      if (on && !holds.size) left = Math.max(400, left - (performance.now() - since));
+      if (on) holds.add(why); else holds.delete(why);
+      run();
+    };
+    const setPaused = v => { paused = v; stop.textContent = v ? 'Play' : 'Pause'; stop.setAttribute('aria-label', `${stop.textContent} slides`); left = length; run(); };
+    dots.forEach((d, i) => d.addEventListener('click', () => show(i)));
+    stop.addEventListener('click', () => setPaused(!paused));
+    const area = $('.slides', hero);
+    area.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') hold('pointer', true); });
+    area.addEventListener('pointerleave', () => hold('pointer', false));
+    hero.addEventListener('focusin', ev => { if (ev.target.matches(':focus-visible')) hold('focus', true); });
+    hero.addEventListener('focusout', () => hold('focus', false));
+    document.addEventListener('visibilitychange', () => hold('hidden', document.hidden));
+    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => hold('away', !en.isIntersecting), { threshold: 0.3 }).observe(area);
+    let x0 = null, y0 = 0;
+    area.addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; }, { passive: true });
+    area.addEventListener('touchend', ev => {
+      const dx = ev.changedTouches[0].clientX - x0, dy = ev.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(now + (dx < 0 ? 1 : -1));
+    });
+    calm.addEventListener('change', () => { if (calm.matches) setPaused(true); });
+    show(0);
+    setPaused(paused);
   }
 
   // Project tabs. Without JavaScript every project is shown.
@@ -103,6 +150,26 @@
       });
     });
   }
+
+  // Diagrams: point at a box to see what it is connected to
+  $$('.graph').forEach(svg => {
+    const parts = $$('.g-edge, .g-label', svg), nodes = $$('.g-node', svg);
+    const clear = () => { svg.classList.remove('focus'); $$('.on', svg).forEach(n => n.classList.remove('on')); };
+    nodes.forEach(node => {
+      const id = node.dataset.id, mine = parts.filter(p => p.dataset.a === id || p.dataset.b === id);
+      if (!mine.length) return;
+      node.addEventListener('pointerenter', () => {
+        clear();
+        svg.classList.add('focus');
+        node.classList.add('on');
+        mine.forEach(p => {
+          p.classList.add('on');
+          nodes.filter(n => n.dataset.id === p.dataset.a || n.dataset.id === p.dataset.b).forEach(n => n.classList.add('on'));
+        });
+      });
+      node.addEventListener('pointerleave', clear);
+    });
+  });
 
   // Client logos: a second copy of the list makes the loop seamless
   const clients = $('.clients');
