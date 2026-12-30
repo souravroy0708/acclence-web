@@ -216,6 +216,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .gets span{display:block;font-size:14px;color:var(--text)}
 .line p strong{display:block;margin-bottom:4px;color:var(--ink);font-weight:600}
 
+/* Three results side by side */
+.proofs ul{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:40px}
+.proofs li{display:flex;flex-direction:column;align-items:flex-start;padding-top:22px;border-top:3px solid var(--orange)}
+.proofs .figure{margin:0 0 10px;font-size:58px;font-weight:600;line-height:1.1;color:var(--white)}
+.proofs strong{display:block;color:var(--white);font-weight:600;font-size:18px}
+.proofs li a{margin-top:auto}
+
 /* Case studies page */
 .stories .intro{max-width:none;margin-block:var(--gap) 0;display:flex;flex-wrap:wrap;gap:12px 28px}
 .stories .intro .lead{flex-basis:100%;max-width:34em}
@@ -306,7 +313,9 @@ details p{max-width:40em;margin:0 0 22px}
 .stats dd{font-size:clamp(42px,5vw,60px);font-weight:600;line-height:1.1}
 
 /* Inner pages */
-.band{background:linear-gradient(rgb(var(--veil)/var(--dim)),rgb(var(--veil)/var(--dim))),linear-gradient(90deg,rgb(var(--veil)/.92),rgb(var(--veil)/.75) 35%,rgb(var(--veil)/0) 62%),var(--mist) url(../img/page-band.webp) 70% 30%/cover}
+.band{background:linear-gradient(rgb(var(--veil)/var(--dim)),rgb(var(--veil)/var(--dim))),linear-gradient(90deg,rgb(var(--veil)/.92),rgb(var(--veil)/.75) 35%,rgb(var(--veil)/0) 62%),var(--mist) var(--photo,url(../img/page-band.webp)) 70% 30%/cover}
+.band.office{--photo:url(../img/band-office.webp)}
+.band.work{--photo:url(../img/band-work.webp);background-position:0 0,0 0,70% 6%}
 .band .wrap{padding-block:clamp(48px,6vw,84px)}
 .band h1{font-size:clamp(32px,4vw,50px);max-width:12em}
 .band ol{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:14px;font-size:15px;color:var(--ink)}
@@ -549,6 +558,8 @@ footer .social .icon{width:19px;height:19px}
   .why-photo img{height:260px}
   .stats dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px}
   .band{background-position:0 0,0 0,30% 30%}
+  .band.work{background-position:0 0,0 0,74% 6%}
+  .band.office{--dim:.42;background-position:0 0,0 0,62% 30%}
   .detail article h2{font-size:25px;margin-top:40px}
   .feats div{padding:16px 0}
   /* Platforms become a compact list: logo on the left, text on the right */
@@ -570,7 +581,7 @@ footer .social .icon{width:19px;height:19px}
   .platforms.two li>*{padding:26px 0}
   .plat-sec.mist .platforms{background:none}
   .platforms a:hover{box-shadow:none}
-  .facts,.next .wrap{grid-template-columns:1fr}
+  .facts,.next .wrap,.proofs ul{grid-template-columns:1fr}
   .facts{gap:14px;margin-top:30px}
   .proof{grid-template-columns:1fr;padding:24px}
   .signs{padding:22px}
@@ -667,10 +678,10 @@ footer .social .icon{width:19px;height:19px}
   .motion .process ol:not(.seen) li::before{background:#5d6980}
 
   /* Figures slide up from behind an edge */
-  .motion dd .rise{overflow:hidden;overflow:clip;padding-block:.06em;margin-block:-.06em;vertical-align:top}
-  .motion dl.figures.seen .rise>span{animation:rise .7s var(--ease-in) both}
-  .motion dl.figures.seen div:nth-child(2) .rise>span{animation-delay:.09s}
-  .motion dl.figures.seen div:nth-child(3) .rise>span{animation-delay:.18s}
+  .motion :is(dd,.figure) .rise{overflow:hidden;overflow:clip;padding-block:.06em;margin-block:-.06em;vertical-align:top}
+  .motion .figures.seen .rise>span{animation:rise .7s var(--ease-in) both}
+  .motion .figures.seen :is(div,li):nth-child(2) .rise>span{animation-delay:.09s}
+  .motion .figures.seen :is(div,li):nth-child(3) .rise>span{animation-delay:.18s}
   .motion dl.figures.seen div:nth-child(4) .rise>span{animation-delay:.27s}
 
   /* Photos are uncovered from the left */

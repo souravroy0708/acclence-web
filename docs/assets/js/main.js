@@ -48,7 +48,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const replay = el => { el.classList.remove('seen'); void el.offsetWidth; el.classList.add('seen'); };
   if ('IntersectionObserver' in window) {
-    $$('.stats dl, .case dl, .story .case-top dl').forEach(n => n.classList.add('figures'));
+    $$('.stats dl, .case dl, .story .case-top dl, .proofs ul').forEach(n => n.classList.add('figures'));
     $$('.why-photo, .photo, .collage').forEach(n => n.classList.add('uncover'));
     $$('.line, .inds li').forEach(n => n.classList.add('draw'));
     $$('.draw .icon :is(path, rect, circle)').forEach(n => n.setAttribute('pathLength', 1));
@@ -67,7 +67,7 @@
   }
 
   // Project tabs. Without JavaScript every project is shown.
-  const cases = $('.cases');
+  const cases = $('.cases:not(.proofs)');
   if (cases) {
     const tabs = $$('[role=tab]', cases);
     const bar = $('.tabs', cases);

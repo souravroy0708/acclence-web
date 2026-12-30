@@ -11,9 +11,9 @@ SITE = dict(
     australia="37 Trevor Toms Dr, Acacia Gardens NSW 2763",
     linkedin="https://www.linkedin.com/company/acclence/",
     facebook="https://www.facebook.com/people/Acclence/61555657457758/",
-    # TODO: the live site has no address for this icon. Replace "#" with the real profile, e.g. "https://x.com/name"
+    # TODO: the live site has no address for this icon. Set to "" to hide it, or replace "#" with the real profile, e.g. "https://x.com/name"
     twitter="#",
-    # TODO: copied from the live site, which has only the country code. Add the full number after 91, digits only.
+    # TODO: copied from the live site, which has only the country code. Add the full number after 91, digits only, or set to "" to hide it.
     whatsapp="https://api.whatsapp.com/send?phone=91&text=Hi",
     # Form service URL (Formspree, your own API...). Empty = the form opens the visitor's email app.
     form_endpoint="",
@@ -264,6 +264,10 @@ COMPARE = [
          when="Choose it when people need reports and analysis that span several systems."),
 ]
 
+# Photo behind the page heading. Pages not listed use the standard photo.
+BANDS = {"about-us": "office", "case-studies": "office", "industries": "office", "career": "office", "contact-us": "office",
+         "services": "work", "bi-data-warehousing": "work", "cloud-integration": "work", "big-data": "work", "technology-staffing": "work"}
+
 # What the visitor needs -> platform slugs
 CHOOSER = [
     ("Reach older systems that have no API", ["mulesoft"]),
@@ -278,8 +282,8 @@ CHOOSER = [
 # Search titles (under 60 characters) and descriptions (about 120 to 155), one per page.
 # The optional third value is the page heading, when it should say more than the menu label.
 SEO = {
-    "index": ("Data and Application Integration Services | Acclence", "Acclence connects cloud applications, on-premise systems and data warehouses. 18 years of integration experience, with teams in Texas, Australia and India."),
-    "about-us": ("About Acclence | Data Integration Consultants, Texas", "Meet Acclence, a data and application integration consultancy based in Prosper, Texas, with 18 years of experience and teams in Australia and India."),
+    "index": ("Data and Application Integration Services | Acclence", "Acclence connects cloud applications, on-premise systems and data warehouses. 18 years of integration experience, with offices in Texas, Australia and India."),
+    "about-us": ("About Acclence | Data Integration Consultants, Texas", "Meet Acclence, a data and application integration consultancy based in Prosper, Texas, with 18 years of experience and offices in Australia and India."),
     "services": ("Integration, BI, Big Data and IT Staffing | Acclence", "Five services for connected business systems: BI and data warehousing, cloud integration, big data, technology staffing and workflow automation."),
     "case-studies": ("Integration Case Studies with Results | Acclence", "See how Acclence cut document processing time by 75%, sped up orders by 40% and opened legacy ERP data to new apps, in three integration case studies."),
     "bi-data-warehousing": ("BI and Data Warehousing Services | Acclence", "Bring data from every system into one warehouse, with ETL, migration, reports and dashboards your teams can trust. BI consulting from Acclence.", "BI and data warehousing services"),

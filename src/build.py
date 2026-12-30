@@ -11,7 +11,7 @@ import sys
 from datetime import date
 from html import escape as e
 from pathlib import Path
-from content import (AUTOMATION, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PLATFORM_MORE, PRINCIPLES, PROCESS, SEO, SERVICES, SITE, STATS)
+from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PLATFORM_MORE, PRINCIPLES, PROCESS, SEO, SERVICES, SITE, STATS)
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = "--live" in sys.argv
@@ -111,7 +111,7 @@ def nav(cur, section):
 def social():
     links = [("facebook", "Acclence on Facebook"), ("twitter", "Acclence on X (Twitter)"),
              ("whatsapp", "Message Acclence on WhatsApp"), ("linkedin", "Acclence on LinkedIn")]
-    return "".join(f'<a href="{e(SITE[k])}" aria-label="{label}">{icon(k)}</a>' for k, label in links)
+    return "".join(f'<a href="{e(SITE[k])}" aria-label="{label}">{icon(k)}</a>' for k, label in links if SITE[k])
 
 
 def address(slug):
@@ -233,10 +233,11 @@ def page(slug, title, desc, body, section=None):
     pages.append(slug)
 
 
-def band(name, trail=(), h1=None):
+def band(name, trail=(), h1=None, photo=None):
     h1 = h1 or name
+    cls = f"band {photo}" if photo else "band"
     crumbs = '<li><a href="index.html">Home</a></li>' + "".join(f'<li><a href="{s}.html">{e(n)}</a></li>' for s, n in trail)
-    return f'<div class="band"><div class="wrap"><h1>{e(h1)}</h1><nav aria-label="Breadcrumb"><ol>{crumbs}<li aria-current="page">{e(name)}</li></ol></nav></div></div>'
+    return f'<div class="{cls}"><div class="wrap"><h1>{e(h1)}</h1><nav aria-label="Breadcrumb"><ol>{crumbs}<li aria-current="page">{e(name)}</li></ol></nav></div></div>'
 
 
 def clients():
@@ -264,7 +265,7 @@ def results(c):
     return "<dl>" + "".join(f"<div><dd>{rise(a)}</dd><dt>{e(b)}</dt></div>" for a, b in c["results"]) + "</dl>"
 
 
-def cases(title="Results from three real projects"):
+def cases(title="Results from three projects"):
     tabs = "".join(f'<button type="button" role="tab" id="t-{c["id"]}" aria-controls="p-{c["id"]}" aria-selected="{"true" if i == 0 else "false"}"{"" if i == 0 else " tabindex=-1"}>{c["tab"]}</button>' for i, c in enumerate(CASES))
     panels = ""
     for c in CASES:
@@ -273,6 +274,12 @@ def cases(title="Results from three real projects"):
                    f'{flow_list(c["flow"])}<p class="case-link"><a href="case-studies.html#{c["id"]}">Read the {c["tab"].lower()} case study</a></p></div>')
     return (f'<section class="cases" id="projects"><div class="wrap"><div class="cases-head"><h2>{title}</h2>'
             f'<div class="tabs" role="tablist" aria-label="Project">{tabs}</div></div>{panels}</div></section>')
+
+
+def results_strip():
+    cols = "".join(f'<li><p class="figure">{rise(c["results"][0][0])}</p><p><strong>{e(c["results"][0][1][0].upper() + c["results"][0][1][1:])}</strong>{e(c["title"])}</p>'
+                   f'<a href="case-studies.html#{c["id"]}">{c["tab"]} case study</a></li>' for c in CASES)
+    return f'<section class="cases proofs"><div class="wrap"><h2>What this looks like in practice</h2><ul>{cols}</ul></div></section>'
 
 
 def story(c):
@@ -336,7 +343,7 @@ def detail(s, items, side_title, section, section_name, extra="", head=""):
         asked = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in qa)
         evidence += (f'<h2>Questions about {e(s["name"])}</h2><div class="qa">{asked}</div>'
                      '<p class="links"><a class="more" href="solutions.html">Compare all nine platforms</a><a class="more" href="cloud-integration.html">Our cloud integration services</a></p>')
-    body = (band(s["name"], [(section, section_name)], SEO[s["slug"]][2]) +
+    body = (band(s["name"], [(section, section_name)], SEO[s["slug"]][2], BANDS.get(s["slug"])) +
             f'<div class="wrap detail"><article>{head}<p class="lead">{e(lead)}</p>{paras}{signs}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats">{feats}</dl>{evidence}</article>'
             f'{aside(items, s["slug"], side_title, s["slug"])}</div>' + extra + closing())
     page(s["slug"], f'{s["name"]} | Acclence', lead, body, section)
@@ -365,7 +372,7 @@ page("index", "Acclence | Data and application integration consulting",
 <div class="wrap"><ul class="strip">
 <li>{icon("shield")}<div><h2>18 years of experience</h2><p>In data and application integration.</p></div></li>
 <li>{icon("clock")}<div><h2>24/7 support</h2><p><a href="mailto:{SITE["email"]}">{SITE["email"]}</a></p></div></li>
-<li>{icon("globe")}<div><h2>Teams on three continents</h2><p>United States, Australia and India.</p></div></li></ul></div>
+<li>{icon("globe")}<div><h2>Offices in three countries</h2><p>United States, Australia and India.</p></div></li></ul></div>
 {clients()}
 <section class="services"><div class="wrap"><h2>Which of these problems sounds familiar?</h2>{service_line(SERVICES)}<p class="after"><a class="more" href="services.html">View all services</a></p></div></section>
 {cases()}
@@ -375,13 +382,13 @@ page("index", "Acclence | Data and application integration consulting",
 <h3>Industries we serve</h3><ul class="ticks">{half}</ul>
 <p class="links"><a class="more" href="industries.html">See what we do by industry</a><a class="more" href="about-us.html">More about Acclence</a></p></div>
 <div class="collage">{img("about-team", "Acclence consultants at work", 569, 614)}</div></div></section>
-<section class="process"><div class="wrap"><h2>What happens after you contact us</h2><ol>{steps}</ol></div></section>
+<section class="process"><div class="wrap"><h2>How we work with you</h2><ol>{steps}</ol></div></section>
 {faq()}""" + closing("Tell us what is not working", "Describe the problem in your own words. You do not need a specification."))
 
 # ---------- About ----------
 stats = "".join(f"<div><dd>{rise(a)}</dd><dt>{b}</dt></div>" for a, b in STATS)
-page("about-us", "About us | Acclence", "Acclence is a data and application integration consultancy with 18 years of experience and teams in the United States, Australia and India.",
-     band("About us") + f"""<section class="about"><div class="wrap split flip"><div class="photo">{img("about-desk", "A consultant reviewing project charts at her desk", 484, 503)}</div>
+page("about-us", "About us | Acclence", "Acclence is a data and application integration consultancy with 18 years of experience and offices in the United States, Australia and India.",
+     band("About us", photo="office") + f"""<section class="about"><div class="wrap split flip"><div class="photo">{img("about-desk", "A consultant reviewing project charts at her desk", 484, 503)}</div>
 <div><h2>We make separate systems work together</h2>
 <p>Acclence works with clients on data and application integration. We know the difference between the two, and how to connect application and data platforms that were never designed to talk to each other.</p>
 <p>You work with architects, developers and migration specialists who cover the business side as well as the technical side.</p>
@@ -398,8 +405,8 @@ page("about-us", "About us | Acclence", "Acclence is a data and application inte
 
 # ---------- Services ----------
 page("services", "Services | Acclence", "BI and data warehousing, cloud integration, big data, technology staffing and automation from Acclence.",
-     band("Services") + f'<section class="services"><div class="wrap"><h2>Start with the problem you want to solve</h2>{service_line(SERVICES + [AUTOMATION])}</div></section>'
-     + cases() + f'<section class="process"><div class="wrap"><h2>What happens after you contact us</h2><ol>{steps}</ol></div></section>' + faq() + clients() + closing("Not sure which service you need?", "Describe the problem and we will suggest where to start."))
+     band("Services", photo="work") + f'<section class="services"><div class="wrap"><h2>Start with the problem you want to solve</h2>{service_line(SERVICES + [AUTOMATION])}</div></section>'
+     + results_strip() + f'<section class="process"><div class="wrap"><h2>How we work with you</h2><ol>{steps}</ol></div></section>' + faq() + clients() + closing("Not sure which service you need?", "Describe the problem and we will suggest where to start."))
 for s in SERVICES:
     extra = ""
     if s["slug"] == "cloud-integration":
@@ -408,13 +415,13 @@ for s in SERVICES:
 
 # ---------- Case studies ----------
 page("case-studies", "Our work | Acclence", "Three integration projects in logistics, retail and manufacturing: the problem, what Acclence built and the results.",
-     band("Our work") + '<div class="stories"><div class="wrap intro"><p class="lead">Three projects, each with the problem, what we built and what changed. We describe clients by industry.</p>'
+     band("Our work", photo="office") + '<div class="stories"><div class="wrap intro"><p class="lead">Three projects, each with the problem, what we built and what changed. We describe clients by industry.</p>'
      + "".join(f'<a class="more" href="#{c["id"]}">{c["tab"]}</a>' for c in CASES) + "</div>" + "".join(story(c) for c in CASES) + "</div>" + clients()
      + closing("Facing something similar?", "Ask us how we would approach it with the systems you have."))
 
 # ---------- iPaaS ----------
 page("solutions", "iPaaS solutions | Acclence", "Implementation of Informatica, MuleSoft, Boomi, Oracle, SnapLogic, Jitterbit, Workato, Celigo and IBM WebSphere.",
-     band("iPaaS solutions") + f'<section class="plat-sec"><div class="wrap"><div class="intro"><h2>One platform for all your integrations</h2><p>{e(IPAAS)}</p></div>{platform_cards(PLATFORMS)}</div></section>' + chooser() + cases() + closing("Choosing between platforms?", "Tell us which systems you need to connect and we will help you compare."))
+     band("iPaaS solutions") + f'<section class="plat-sec"><div class="wrap"><div class="intro"><h2>One platform for all your integrations</h2><p>{e(IPAAS)}</p></div>{platform_cards(PLATFORMS)}</div></section>' + chooser() + results_strip() + closing("Choosing between platforms?", "Tell us which systems you need to connect and we will help you compare."))
 for p in PLATFORMS:
     detail(p, PLATFORMS, "iPaaS solutions", "solutions", "iPaaS solutions", cases("Three projects we built with MuleSoft") if p["slug"] == "mulesoft" else "", head=f'<div class="detail-logo">{logo_or_name(p)}</div>' if p["logo"] else "")
 
@@ -430,16 +437,16 @@ STORY = {"factory": "manufacturing", "truck": "logistics"}
 ind = "".join(f'<li>{icon(i)}<div><h3>{e(n)}</h3><p>{e(d)}</p>'
               + (f'<p><a class="more" href="case-studies.html#{STORY[i]}">Read our {STORY[i]} case study</a></p>' if i in STORY else "") + "</div></li>" for n, i, d in INDUSTRIES)
 page("industries", "Industries | Acclence", "Data and application integration for manufacturing, logistics, energy, hospitality, non-profits, software and media.",
-     band("Industries") + f'<section class="inds"><div class="wrap split"><div class="stick"><h2>What integration can do in your industry</h2><p>Every sector has its own systems, and its own gaps between them. These are common places to start.</p><a class="btn" href="contact-us.html">Discuss your project</a></div><ul>{ind}</ul></div></section>' + cases() + clients())
+     band("Industries", photo="office") + f'<section class="inds"><div class="wrap split"><div class="stick"><h2>What integration can do in your industry</h2><p>Every sector has its own systems, and its own gaps between them. These are common places to start.</p><a class="btn" href="contact-us.html">Discuss your project</a></div><ul>{ind}</ul></div></section>' + results_strip() + clients())
 areas = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in SERVICES[3]["items"])
 page("career", "Careers | Acclence", "Send your CV to Acclence for permanent and contract IT roles.",
-     band("Careers") + f'<section class="about"><div class="wrap split"><div><h2>Permanent and contract roles in IT</h2><p>We recruit for our own team and for our clients. Send your CV to our HR team, with a few lines about the kind of work you want.</p><p class="actions"><a class="btn" href="mailto:{SITE["hr_email"]}?subject=CV%3A%20your%20name%20and%20role">Email your CV</a></p><p>Or write to {SITE["hr_email"]}.</p></div><div class="photo">{img("consultant", "A consultant working at his laptop", 1200, 745)}</div></div></section><div class="wrap areas"><h2>Areas we recruit for</h2><dl class="feats">{areas}</dl></div>')
+     band("Careers", photo="office") + f'<section class="about"><div class="wrap split"><div><h2>Permanent and contract roles in IT</h2><p>We recruit for our own team and for our clients. Send your CV to our HR team, with a few lines about the kind of work you want.</p><p class="actions"><a class="btn" href="mailto:{SITE["hr_email"]}?subject=CV%3A%20your%20name%20and%20role">Email your CV</a></p><p>Or write to {SITE["hr_email"]}.</p></div><div class="photo">{img("consultant", "A consultant working at his laptop", 1200, 745)}</div></div></section><div class="wrap areas"><h2>Areas we recruit for</h2><dl class="feats">{areas}</dl></div>')
 
 # ---------- Contact ----------
 opts = "".join(f'<option value="{s["slug"]}">{e(s["name"])}</option>' for s in SERVICES)
 popts = "".join(f'<option value="{s["slug"]}">{e(s["name"])}</option>' for s in PLATFORMS)
 page("contact-us", "Contact us | Acclence", "Contact Acclence in Prosper, Texas, Australia or Bangalore, or send a message about your project.",
-     band("Contact us") + f"""<div class="contact"><div class="wrap"><div class="addr"><h2>Our offices</h2><dl>
+     band("Contact us", photo="office") + f"""<div class="contact"><div class="wrap"><div class="addr"><h2>Our offices</h2><dl>
 <div>{icon("pin")}<dt>Headquarters, North America</dt><dd>{SITE["hq"]}<br><a href="https://www.google.com/maps/search/?api=1&amp;query={SITE["hq"].replace(" ", "+").replace("#", "%23").replace(",", "%2C")}">Open in Google Maps</a></dd></div>
 <div>{icon("pin")}<dt>Australia</dt><dd>{SITE["australia"]}</dd></div>
 <div>{icon("pin")}<dt>Offshore development</dt><dd>{SITE["offshore"]}</dd></div>
