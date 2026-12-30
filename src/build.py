@@ -11,9 +11,10 @@ import sys
 from datetime import date
 from html import escape as e
 from pathlib import Path
-from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, HEADS, INDUSTRIES, IPAAS, LEADERSHIP, MENU_NOTES, ORDER, ORDER_SYSTEMS, PLATFORMS, PLATFORM_COMPARE, PLATFORM_MORE, PRINCIPLES, PROCESS, QUOTES, SEO, SERVICES, SITE, SLIDES, SLIDE_SECONDS, STATS)
+from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, HEADS, INDUSTRIES, IPAAS, LEADERSHIP, MENU_NOTES, SCENES, SCENE_TITLES, ORDER, ORDER_SYSTEMS, PLATFORMS, PLATFORM_COMPARE, PLATFORM_MORE, PRINCIPLES, PROCESS, QUOTES, SEO, SERVICES, SITE, SLIDES, SLIDE_SECONDS, STATS)
 
 from diagrams import ARCHITECTURE, VISUALS
+from insights import CHECKLIST, FRESHNESS, GAP, GAP_BASE, GUIDES, SELF_CHECK, UPDATED
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = "--live" in sys.argv
@@ -99,15 +100,16 @@ def logo_or_name(p):
 # Runs before the page is painted, so a dark page never flashes white
 THEME = """(function(d){d.classList.add("has-js");try{if(localStorage.getItem("theme")==="dark")d.dataset.theme="dark"}catch(e){}})(document.documentElement)"""
 
-NAV = [("index", "Home", None), ("about-us", "About", None), ("services", "Services", SERVICES),
+ABOUT = [dict(slug="about-us", name="About us"), dict(slug="partner", name="Partnerships"), dict(slug="career", name="Careers")]
+NAV = [("index", "Home", None), ("about-us", "About", ABOUT), ("services", "Services", SERVICES),
        ("solutions", "iPaaS solutions", PLATFORMS), ("case-studies", "Our work", None),
-       ("industries", "Industries", None), ("partner", "Partner", None), ("contact-us", "Contact", None)]
+       ("industries", "Industries", None), ("insights", "Insights", None), ("contact-us", "Contact", None)]
 
 
 def nav(cur, section):
     out = []
     for slug, label, subs in NAV:
-        on = ' class="on"' if slug in (cur, section) else ""
+        on = ' class="on"' if slug in (cur, section) or cur in [s["slug"] for s in subs or []] else ""
         here = ' aria-current="page"' if slug == cur else ""
         if not subs:
             out.append(f'<li><a href="{slug}.html"{on}{here}>{label}</a></li>')
@@ -158,12 +160,15 @@ def structured_data(slug, title, desc, section):
     else:
         trail = [("Home", "index")]
         if section and section != slug:
-            trail.append(({"services": "Services", "solutions": "iPaaS solutions"}[section], section))
+            trail.append(({"services": "Services", "solutions": "iPaaS solutions", "insights": "Insights"}[section], section))
         trail.append((SEO[slug][0].split(" | ")[0] if len(SEO[slug]) < 3 else SEO[slug][2], slug))
         graph.append({"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": address(x)} for i, (n, x) in enumerate(trail, 1)]})
     if section in ("services", "solutions") and section != slug:
         graph.append({"@type": "Service", "name": SEO[slug][2], "description": desc, "url": address(slug),
                       "provider": {"@type": "Organization", "@id": org, "name": SITE["name"], "url": SITE["url"]}})
+    if section == "insights" and slug != section:
+        graph.append({"@type": "Article", "headline": next(g["title"] for g in GUIDES if g["slug"] == slug), "description": desc, "url": address(slug), "datePublished": UPDATED, "dateModified": UPDATED,
+                      "image": SITE["url"] + IMG + "share.jpg", "author": {"@type": "Organization", "@id": org, "name": SITE["name"], "url": SITE["url"]}, "publisher": {"@id": org}})
     return '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c") + "</script>\n"
 
 
@@ -232,7 +237,7 @@ def page(slug, title, desc, body, section=None):
 <p class="social">{social()}</p></div>
 <div><h2>Talk to our support</h2><p><a class="big-mail" href="mailto:{m}">{m}</a></p>{f"<p>{phone(True)}</p>" if SHOW_PHONE else ""}<p>For careers, write to <a href="mailto:{SITE["hr_email"]}">{SITE["hr_email"]}</a></p></div></div>
 <div><h2>Quick links</h2><ul>
-<li><a href="index.html">Home</a></li><li><a href="about-us.html">About us</a></li><li><a href="services.html">Services</a></li><li><a href="solutions.html">iPaaS solutions</a></li><li><a href="case-studies.html">Our work</a></li><li><a href="partner.html">Partner</a></li><li><a href="industries.html">Industries</a></li><li><a href="career.html">Careers</a></li><li><a href="contact-us.html">Contact us</a></li></ul></div>
+<li><a href="index.html">Home</a></li><li><a href="about-us.html">About us</a></li><li><a href="services.html">Services</a></li><li><a href="solutions.html">iPaaS solutions</a></li><li><a href="case-studies.html">Our work</a></li><li><a href="partner.html">Partner</a></li><li><a href="industries.html">Industries</a></li><li><a href="insights.html">Insights</a></li><li><a href="career.html">Careers</a></li><li><a href="contact-us.html">Contact us</a></li></ul></div>
 <div><h2>Services</h2><ul>{"".join(f'<li><a href="{s["slug"]}.html">{e(s["name"])}</a></li>' for s in SERVICES)}</ul></div>
 <div><h2>iPaaS solutions</h2><ul>{"".join(f'<li><a href="{s["slug"]}.html">{e(s["name"])}</a></li>' for s in PLATFORMS)}</ul></div>
 </div><div class="legal"><div class="wrap">Copyright © <span data-year>2026</span> Acclence</div></div></footer>
@@ -284,7 +289,8 @@ def platform_table():
     for p in PLATFORMS:
         when, what, how = PLATFORM_COMPARE[p["slug"]]
         logo = f'<img src="{IMG}p-{p["logo"]}.webp" alt="" {size("p-" + p["logo"])} loading="lazy">' if p["logo"] else ""
-        rows += (f'<tr><th scope="row"><a href="{p["slug"]}.html">{f"""<span class="plogo">{logo}</span>""" if logo else ""}<span>{e(p["name"])}</span></a></th>'
+        needs = " ".join(str(i) for i, (_, slugs) in enumerate(CHOOSER) if p["slug"] in slugs)
+        rows += (f'<tr data-needs="{needs}" data-name="{e(p["name"])}" data-page="{p["slug"]}"><th scope="row"><a href="{p["slug"]}.html">{f"""<span class="plogo">{logo}</span>""" if logo else ""}<span>{e(p["name"])}</span></a></th>'
                  f'<td data-label="Choose it when">{e(when)}</td><td data-label="What it connects">{e(what)}</td><td data-label="How you build">{e(how)}</td></tr>')
     return ('<table class="versus"><thead><tr><th scope="col">Platform</th><th scope="col">Choose it when</th><th scope="col">What it connects</th><th scope="col">How you build</th></tr></thead>'
             f'<tbody>{rows}</tbody></table>')
@@ -386,6 +392,17 @@ def results_strip(title="What this looks like in practice"):
     return f'<section class="cases proofs"><div class="wrap"><h2>{e(title)}</h2><ul>{cols}</ul></div></section>'
 
 
+def scenes(c):
+    """The project diagram with buttons that light up one part at a time."""
+    data = [dict(label=a, text=t or c["steps"][i], on=on.split()) for i, (a, t, on) in enumerate(SCENES[c["id"]])]
+    numbered = c["id"] == "logistics"
+    buttons = "".join(f'<button type="button" aria-pressed="false"{f""" aria-label="Step {e(x["label"])}" """ if numbered else ""}>{e(x["label"])}</button>' for x in data)
+    play = '<button type="button" class="scene-play">Play</button>' if numbered else ""
+    bar = (f'<div class="scenes js-only{" steps-bar" if numbered else ""}" data-scenes="{e(json.dumps(data, ensure_ascii=False))}"><p class="scene-title">{SCENE_TITLES[c["id"]]}</p>'
+           f'<div class="scene-buttons">{play}{buttons}</div><p class="scene-text" role="status">{"Press Play, or choose a step." if numbered else "Choose one to see its path through the systems."}</p></div>')
+    return ARCHITECTURE[c["id"]].replace("</figcaption>", "</figcaption>" + bar, 1)
+
+
 def story(c):
     if c.get("steps"):
         how = f'<ol class="steps">{"".join(f"<li>{e(x)}</li>" for x in c["steps"])}</ol>'
@@ -396,7 +413,7 @@ def story(c):
     return (f'<article class="story" id="{c["id"]}"><div class="wrap"><div class="case-top"><div><h2>{e(c["title"])}</h2></div>{results(c)}</div>'
             f'<dl class="facts"><div><dt>Industry</dt><dd>{c["tab"]}</dd></div><div><dt>Systems connected</dt><dd>{e(c["systems"])}</dd></div><div><dt>Approach</dt><dd>{e(c["approach"])}</dd></div></dl>'
             f'<div class="two"><div><h3>The challenge</h3>{"".join(f"<p>{e(x)}</p>" for x in c["challenge"])}</div><div><h3>The solution</h3><p>{e(c["build"])}</p></div></div>'
-            f'{ARCHITECTURE[c["id"]]}<h3 class="how">{"Step by step" if c.get("steps") else "What each layer does"}</h3>{how}'
+            f'{scenes(c)}<h3 class="how">{"Step by step" if c.get("steps") else "What each layer does"}</h3>{how}'
             f'<div class="outcomes"><h3>The results</h3><ul>{"".join(f"<li>{e(x)}</li>" for x in c["outcomes"])}</ul></div></div></article>')
 
 
@@ -413,9 +430,41 @@ def why():
 <div class="why-panel"><h2>How we protect the systems you depend on</h2><ul>{li}</ul></div></section>"""
 
 
+def widget(name):
+    if name == "reconcile":
+        rows = "".join(f'<li><label><input type="checkbox" value="{n}"><span><strong>{e(a)}</strong> {e(t)}</span></label><span class="gap-n">{n} orders</span></li>' for a, n, t in GAP)
+        total = GAP_BASE + sum(n for _, n, _ in GAP)
+        return (f'<div class="tool gap" data-base="{GAP_BASE}"><div class="bars js-only"><p><span>Sales</span><b class="bar sales" style="--v:1"></b><strong class="sales-n">{total:,}</strong></p>'
+                f'<p><span>Finance</span><b class="bar" style="--v:{GAP_BASE / total:.4f}"></b><strong>{GAP_BASE:,}</strong></p></div><ul>{rows}</ul><p class="tool-say js-only" role="status">The reports differ by {total - GAP_BASE} orders. Tick a cause to remove it.</p>'
+                '<p class="tool-note">Invented figures, to show the idea.</p></div>')
+    if name == "freshness":
+        rows = "".join(f'<li{" class=on" if i == 0 else ""}><h3>{e(a)}: {e(b[0].lower() + b[1:])}</h3><p>{e(t)}</p></li>' for i, (a, b, t) in enumerate(FRESHNESS))
+        ticks = "".join(f"<span>{e(a)}</span>" for a, *_ in FRESHNESS)
+        return (f'<div class="tool fresh"><label class="js-only"><span class="sr">How old may the data be?</span><input type="range" min="0" max="{len(FRESHNESS) - 1}" step="1" value="0"></label>'
+                f'<div class="ticks-row js-only" aria-hidden="true">{ticks}</div><ul>{rows}</ul></div>')
+    items = "".join(f'<li><label><input type="checkbox" value="{i}"><span><strong>{e(a)}</strong> {e(t)}</span></label></li>' for i, (a, t) in enumerate(CHECKLIST))
+    return (f'<div class="tool check-list"><div class="js-only"><p class="tool-say" role="status">0 of {len(CHECKLIST)} ready</p><div class="meter" aria-hidden="true"><i></i></div></div><ol>{items}</ol>'
+            '<p class="tool-note js-only">Your ticks stay in this browser only. <button type="button" class="clear-list">Clear the list</button></p></div>')
+
+
+def minutes(g):
+    words = len(re.sub(r"[\[\]()',\"]", " ", str(g["blocks"]) + g["lead"] + str(g["short"])).split())
+    return max(2, round(words / 200))
+
+
+def guide_list(cls="", skip=""):
+    return f'<ul class="guides {cls}">' + "".join(f'<li>{icon(g["icon"])}<div><h3><a href="{g["slug"]}.html">{e(g["title"])}</a></h3><p>{e(g["lead"])}</p><p class="read">{minutes(g)} minute read</p></div></li>' for g in GUIDES if g["slug"] != skip) + "</ul>"
+
+
+def self_check():
+    rows = "".join(f'<li><label><input type="checkbox"><span>{e(q)}</span></label><p class="advice"><a class="more" href="{to}.html">{e(name)}</a> {e(why)}</p></li>' for q, to, name, why in SELF_CHECK)
+    return (f'<section class="self-check" id="check"><div class="wrap"><div><h2>Two-minute integration check</h2><p>Tick what sounds like your company. You see where to start straight away.</p>'
+            f'<div class="check-out js-only" role="status"><p class="figure">0</p><p>Nothing ticked yet.</p></div></div><ul>{rows}</ul></div></section>')
+
+
 def faq():
     items = "".join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in FAQ)
-    return f'<section class="faq"><div class="wrap"><div><h2>Common questions before a project</h2><p>Something else on your mind? Write to <a href="mailto:{SITE["email"]}">{SITE["email"]}</a>.</p></div><div>{items}</div></div></section>'
+    return f'<section class="faq"><div class="wrap"><div><h2>Common questions before a project</h2><p>Something else on your mind? Write to <a href="mailto:{SITE["email"]}">{SITE["email"]}</a>.</p><h3>Go deeper</h3><ul class="deeper">{"".join(f"""<li><a class="more" href="{g["slug"]}.html">{e(g["title"])}</a></li>""" for g in GUIDES)}</ul></div><div>{items}</div></div></section>'
 
 
 def compare():
@@ -425,8 +474,8 @@ def compare():
 
 def chooser():
     by = {p["slug"]: p for p in PLATFORMS}
-    rows = "".join(f'<li><span>{e(need)}</span><span class="picks">{"".join(f"""<a href="{x}.html">{e(by[x]["name"])}</a>""" for x in slugs)}</span></li>' for need, slugs in CHOOSER)
-    return f'<section class="chooser"><div class="wrap"><div><h2>Start from what you need</h2><p>A first pointer, not a final recommendation. We compare the options with you before you commit.</p></div><ul>{rows}</ul></div></section>'
+    rows = "".join(f'<li><label><input type="checkbox" class="js-only" value="{i}"> <span>{e(need)}</span></label><span class="picks">{"".join(f"""<a href="{x}.html">{e(by[x]["name"])}</a>""" for x in slugs)}</span></li>' for i, (need, slugs) in enumerate(CHOOSER))
+    return f'<section class="chooser"><div class="wrap"><div><h2>Start from what you need</h2><p>A first pointer, not a final recommendation. We compare the options with you before you commit.</p><div class="match js-only" role="status"><p>Select everything that applies to you. Your best matches will appear here.</p></div></div><ul>{rows}</ul></div></section>'
 
 
 NEXT = [("You describe the problem", "A few sentences by email are enough"), ("We meet", "To talk through goals, systems and constraints"), ("You receive a plan", "Our approach, the scope and the next steps")]
@@ -456,12 +505,16 @@ def detail(s, items, side_title, section, section_name, extra="", head=""):
     steps = f'<h2>{e(s["flow_title"])}</h2>{flow_list(s["flow"], "light")}' if s.get("flow") else ""
     signs = f'<div class="signs"><h2>Signs you may need this</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in s["signs"])}</ul></div>' if s.get("signs") else ""
     evidence = proof(s["proof"]) if s.get("proof") else ""
+    guide = [g for g in GUIDES if s["slug"] == g["service"]]
+    if guide and s["slug"] not in PLATFORM_MORE:
+        evidence += '<p class="links">' + "".join(f'<a class="more" href="{g["slug"]}.html">{e(g["title"])}</a>' for g in guide) + "</p>"
     if s["slug"] in PLATFORM_MORE:
         fit, qa = PLATFORM_MORE[s["slug"]]
         signs = f'<div class="signs"><h2>A good fit when</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in fit)}</ul></div>'
         asked = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in qa)
         evidence += (f'<h2>Questions about {e(s["name"])}</h2><div class="qa">{asked}</div>'
-                     '<p class="links"><a class="more" href="solutions.html">Compare all nine platforms</a><a class="more" href="cloud-integration.html">Our cloud integration services</a></p>')
+                     '<p class="links"><a class="more" href="solutions.html">Compare all nine platforms</a><a class="more" href="cloud-integration.html">Our cloud integration services</a>'
+                     + "".join(f'<a class="more" href="{g["slug"]}.html">{e(g["title"])}</a>' for g in guide) + "</p>")
     body = (band(s["name"], [(section, section_name)], SEO[s["slug"]][2], BANDS.get(s["slug"]), s["slug"], lead) +
             f'<div class="wrap detail"><article>{head}{paras}{signs}{visuals}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats{three}">{feats}</dl>{evidence}</article>'
             f'{aside(items, s["slug"], side_title, s["slug"])}</div>' + extra + closing(*CLOSE.get(s["slug"], (f'Thinking about {s["name"]}?', 'Tell us which systems you need to connect. We will tell you if it is a good fit.')), topic=s["slug"], steps=True))
@@ -543,7 +596,7 @@ for s in SERVICES:
 
 # ---------- Case studies ----------
 page("case-studies", "Our work | Acclence", "Three integration projects in logistics, retail and manufacturing: the problem, what Acclence built and the results.",
-     band("Our work", photo="office", slug="case-studies") + '<div class="stories">' + overview() + "".join(story(c) for c in CASES) + "</div>" + quotes() + clients()
+     '<div class="read-line" aria-hidden="true"></div>' + band("Our work", photo="office", slug="case-studies") + '<div class="stories">' + overview() + "".join(story(c) for c in CASES) + "</div>" + quotes() + clients()
      + closing("Facing something similar?", "Ask us how we would approach it with the systems you have."))
 
 # ---------- iPaaS ----------
@@ -583,6 +636,38 @@ page("career", "Careers | Acclence", "Send your CV to Acclence for permanent and
      + f'<section class="compare"><div class="wrap"><h2>From your CV to your first day</h2>{flow_list(HIRING, "light")}</div></section>'
      + f'<section class="about"><div class="wrap split"><div><h2>What to put in your email</h2><ul class="ticks one"><li>Your CV, and a link to your work if you have one</li><li>The area that fits you best</li><li>Permanent, contract, or open to both</li><li>Where you are, and when you could start</li></ul>'
      + f'<p>Send it to our HR team at <a href="{CV}">{SITE["hr_email"]}</a>.</p></div><div class="photo">{img("consultant", "A consultant working at his laptop", 1200, 745)}</div></div></section>')
+
+# ---------- Insights ----------
+def block(kind, *x):
+    if kind == "h":
+        return f"<h2>{e(x[0])}</h2>"
+    if kind == "p":
+        return f"<p>{e(x[0])}</p>"
+    if kind == "link":
+        return f'<p><a class="more" href="{x[1]}">{e(x[0])}</a></p>'
+    if kind == "widget":
+        return widget(x[0])
+    if kind == "ul":
+        return '<ul class="points">' + "".join(f"<li>{e(i)}</li>" for i in x[0]) + "</ul>"
+    head, rows = x
+    corner = "<td></td>" if not head[0] else f'<th scope="col">{e(head[0])}</th>'
+    return ('<table class="plain"><thead><tr>' + corner + "".join(f'<th scope="col">{e(h)}</th>' for h in head[1:]) + "</tr></thead><tbody>"
+            + "".join(f'<tr><th scope="row">{e(r[0])}</th>' + "".join(f'<td data-label="{e(h)}">{e(c)}</td>' for h, c in zip(head[1:], r[1:])) + "</tr>" for r in rows) + "</tbody></table>")
+
+
+page("insights", "", "", band("Insights", slug="insights") + f'<section class="guide-sec"><div class="wrap"><h2>Start with your question</h2>{guide_list()}</div></section>' + self_check()
+     + closing("Is your question not here?", "Ask us. We will reply by email, and it may become the next guide.", "Ask a question"), "insights")
+SERVICE_NAMES = {s["slug"]: s["name"] for s in SERVICES + PLATFORMS}
+for g in GUIDES:
+    day = date.fromisoformat(UPDATED)
+    body = "".join(block(*b) for b in g["blocks"])
+    others = "".join(f'<li><a href="{o["slug"]}.html"{" aria-current=page" if o is g else ""}>{e(o["title"])}</a></li>' for o in GUIDES)
+    HEADS[g["slug"]] = (g["title"], g["lead"], "", "")
+    page(g["slug"], "", "", '<div class="read-line" aria-hidden="true"></div>' + band(SEO[g["slug"]][2], [("insights", "Insights")], slug=g["slug"], photo="office")
+         + f'<div class="wrap detail guide"><article><p class="read">{minutes(g)} minute read. Updated {day.day} {day:%B %Y}.</p><div class="signs"><h2>In short</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in g["short"])}</ul></div>{body}</article>'
+         + f'<aside><nav aria-label="All guides"><h2>All guides</h2><ul>{others}</ul></nav><div class="help"><h2>Do you want a second opinion?</h2><p>Describe your situation in a few sentences.</p>'
+         + f'<a class="btn" href="contact-us.html?topic={g["service"]}">Ask us</a><a class="help-mail" href="{g["service"]}.html">See {e(SERVICE_NAMES[g["service"]])}</a></div></aside></div>'
+         + closing("Do you want to talk it through?", "Tell us which systems are involved and what you have tried.", topic=g["service"], steps=True), "insights")
 
 # ---------- Contact ----------
 opts = "".join(f'<option value="{s["slug"]}">{e(s["name"])}</option>' for s in SERVICES)

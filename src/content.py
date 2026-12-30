@@ -305,7 +305,7 @@ CHOOSER = [
     ("Manage data quality and master data along with integration", ["informatica-cloud"]),
     ("Exchange data with suppliers, customers and partners", ["dell-boomi"]),
     ("Let business teams build automations themselves", ["workato", "snaplogic"]),
-    ("Connect other applications to NetSuite", ["celigo"]),
+    ("Connect other applications to NetSuite", ["celigo", "workato"]),
     ("Extend the Oracle applications you already run", ["oracle-integration-cloud"]),
     ("Start from templates and run in the cloud, on-premise or both", ["jitterbit"]),
 ]
@@ -313,6 +313,11 @@ CHOOSER = [
 # Search titles (under 60 characters) and descriptions (about 120 to 155), one per page.
 # The optional third value is the page heading, when it should say more than the menu label.
 SEO = {
+    "insights": ("Data and Application Integration Guides | Acclence", "Practical guides to data and application integration: reports that disagree, systems without an API, batch or real time, and how to prepare a project."),
+    "why-reports-disagree": ("Why Two Reports Show Different Numbers | Acclence", "Sales and finance report different figures? See the four usual causes, a simple way to find yours, and what to fix before you build another dashboard.", "Why reports disagree"),
+    "systems-without-api": ("How to Connect a System Without an API | Acclence", "Four ways to connect an older system that has no API: files, database access, an API in front or a software robot, and when each one works well.", "Systems without an API"),
+    "batch-or-real-time": ("Batch or Real-Time Integration? A Guide | Acclence", "Does your data need to move in real time, or is a nightly batch enough? Compare both, and use three questions to choose the right one for each flow.", "Batch or real time"),
+    "prepare-integration-project": ("Integration Project Checklist | Acclence", "Prepare for an integration project with an eight-point checklist, advice on choosing the first flow, and questions to ask any integration partner.", "Project checklist"),
     "index": ("Data and Application Integration Services | Acclence", "Acclence connects cloud applications, on-premise systems and data warehouses. 18 years of integration experience, with offices in Texas, Australia and India."),
     "about-us": ("About Acclence | Data Integration Consultants, Texas", "Meet Acclence, a data and application integration consultancy based in Prosper, Texas, with 18 years of experience and offices in Australia and India."),
     "services": ("Integration, BI, Big Data and IT Staffing | Acclence", "Five services for connected business systems: BI and data warehousing, cloud integration, big data, technology staffing and workflow automation."),
@@ -339,6 +344,7 @@ SEO = {
 
 # Top of each main page: heading, one or two sentences, button text, button link
 HEADS = {
+    "insights": ("Practical guides to connecting your systems", "Short, plain answers to the questions that come before an integration project. No sales talk, and nothing to download.", "Take the two-minute check", "#check"),
     "about-us": ("We make separate systems work together",
                  "Acclence is a data and application integration consultancy with 18 years of experience, and offices in the United States, Australia and India.", "Talk to us", "contact-us.html"),
     "services": ("Start with the problem you want to solve", "Reports that disagree, data typed twice, roles that stay open. Choose the one that sounds like your week.", "Discuss your project", "contact-us.html"),
@@ -373,8 +379,22 @@ PLATFORM_COMPARE = {
     "websphere": ("You already run Cast Iron, or prefer configuration to code", "SaaS, cloud and on-premise applications", "Configuration and templates"),
 }
 
+# The parts of each project that can be played in its diagram: button, explanation, boxes that light up (names from src/diagrams.py)
+SCENES = {
+    "logistics": [("1", "", "email s3 in mule"), ("2", "", "mule ocr"), ("3", "", "mule sfapi sf"), ("4", "", "mule ctl"), ("5", "", "ctl bots as400"),
+                  ("6", "", "bots customs"), ("7", "", "customs as400 bots ctl mule"), ("8", "", "email s3 in mule ocr sfapi sf ctl bots as400 customs")],
+    "retail": [("Orders", "The Order-to-Cash API keeps order data in step between Salesforce and SAP. The dashboard shows the same orders.", "dash xd o2c s1 s2 a1 a2"),
+               ("Customers", "The Customer Sync API keeps one customer record across Salesforce, Shopify and SAP. The dashboard and the analytics app both use it.", "dash app xd xa sync s1 s2 s3 a1 a2 a3"),
+               ("Marketing", "The Campaign Performance API combines data from Marketo and Shopify, so the analytics app can show what a campaign achieved.", "app xa camp s3 s4 a3 a4")],
+    "manufacturing": [("A customer", "A customer asks for an order status. The Customer Portal API collects it from the ERP and the MES. The customer never touches those systems.", "c2 x2 gp p1 p2 gs s1 s2 b1 b2 b3"),
+                      ("A supplier", "A supplier looks up production schedules and material needs. The request uses the same lower layers as the customer portal.", "c3 x3 gp p1 p2 gs s1 s2 b1 b2 b3"),
+                      ("The data team", "The analytics portal receives structured production and quality data for predictive models, through layers that already exist.", "c1 x1 p2 gs s1 s2 b1 b2 b3")],
+}
+SCENE_TITLES = {"logistics": "Follow one document", "retail": "Follow the information", "manufacturing": "Who is asking?"}
+
 # One line under each platform name in the menu
-MENU_NOTES = {"informatica-cloud": "Data quality and master data", "mulesoft": "APIs, and RPA for older systems", "dell-boomi": "SaaS and trading partners",
+MENU_NOTES = {"about-us": "Who we are and how we work", "partner": "Informatica and Workato", "career": "Permanent and contract roles",
+              "informatica-cloud": "Data quality and master data", "mulesoft": "APIs, and RPA for older systems", "dell-boomi": "SaaS and trading partners",
               "oracle-integration-cloud": "Oracle and other applications", "snaplogic": "Visual, ready-made building blocks", "jitterbit": "Templates that run anywhere",
               "workato": "Workflow automation", "celigo": "NetSuite and other SaaS", "websphere": "Cloud to on-premise"}
 

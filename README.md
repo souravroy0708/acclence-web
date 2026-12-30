@@ -48,6 +48,14 @@ The client quotes, the leadership team and the phone number are samples. They ar
 
 The preview shows samples with a "Sample" label. The live version (`--live`) leaves them out.
 
+## Insights and interactive parts
+
+- Guides, checklist, self-check and the two small examples: `src/insights.py`. To add a guide, copy one entry in `GUIDES` and add its title and description to `SEO` in `src/content.py`.
+- Buttons above the project diagrams: `SCENES` in `src/content.py`. The names after each text are the box names in `src/diagrams.py`.
+- Platform finder: `CHOOSER` in `src/content.py`. It sorts the comparison table by the needs a visitor selects.
+
+Without JavaScript, all text stays readable and the controls are hidden.
+
 ## Page tops, comparison and homepage example
 
 All in `src/content.py`: `HEADS` (heading, text and button at the top of each main page), `PLATFORM_COMPARE` (table on the iPaaS page), `MENU_NOTES` (small text in the menu), `ORDER` and `ORDER_SYSTEMS` (the interactive order on the homepage).

@@ -46,19 +46,39 @@
 
   // Motion: mark blocks as they scroll into view. All effects live in style.css.
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const replay = el => { el.classList.remove('seen'); void el.offsetWidth; el.classList.add('seen'); };
+  // Numbers in results count up to their value
+  const countUp = box => {
+    if (calm.matches || !box.classList.contains('figures')) return;
+    $$('dd .rise > span, .figure .rise > span', box).forEach(n => {
+      const full = n.dataset.full ||= n.textContent, m = full.match(/^(\d+)(.*)$/);
+      if (!m) return;
+      const t0 = performance.now();
+      const tick = t => {
+        const k = Math.min(1, (t - t0) / 1100);
+        n.textContent = Math.round(m[1] * (1 - (1 - k) ** 3)) + m[2];
+        if (k < 1) requestAnimationFrame(tick); else n.textContent = full;
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+  const replay = el => { el.classList.remove('seen'); void el.offsetWidth; el.classList.add('seen'); countUp(el); };
   if ('IntersectionObserver' in window) {
     $$('.stats dl, .case dl, .story .case-top dl, .proofs ul').forEach(n => n.classList.add('figures'));
     $$('.why-photo, .photo, .collage').forEach(n => n.classList.add('uncover'));
     $$('.line, .inds li').forEach(n => n.classList.add('draw'));
     $$('.draw .icon :is(path, rect, circle)').forEach(n => n.setAttribute('pathLength', 1));
+    $$('.means ul, .quotes ul, .overview ul, .places ul, .guides, .plat-row ul, .inds ul, .self-check ul').forEach(n => {
+      n.classList.add('enter');
+      [...n.children].forEach((c, i) => c.style.setProperty('--n', Math.min(i, 5)));
+    });
     const watch = (targets, options) => {
       const io = new IntersectionObserver(list => list.forEach(en => {
-        if (en.isIntersecting) { en.target.classList.add('seen'); io.unobserve(en.target); }
+        if (en.isIntersecting) { en.target.classList.add('seen'); countUp(en.target); io.unobserve(en.target); }
       }), options);
       $$(targets).forEach(n => io.observe(n));
     };
     watch('.graph, .flow, .line, .process ol, .figures, .draw', { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    watch('.enter', { rootMargin: '0px 0px -6% 0px' });
     watch('.uncover', { rootMargin: '0px 0px -4% 0px' }); // photos start at once, so no empty space shows
     const setMotion = () => document.documentElement.classList.toggle('motion', !calm.matches);
     calm.addEventListener('change', setMotion);
@@ -175,25 +195,138 @@
     });
   }
 
-  // Diagrams: point at a box to see what it is connected to
+  // Diagrams: point at a box to see what it is connected to, or play one part of a project
+  const light = (svg, ids) => {
+    svg.classList.toggle('focus', !!ids);
+    $$('.g-node, .g-edge, .g-label', svg).forEach(n => {
+      const d = n.dataset;
+      n.classList.toggle('on', !!ids && (d.id ? ids.includes(d.id) : ids.includes(d.a) && ids.includes(d.b)));
+    });
+  };
   $$('.graph').forEach(svg => {
-    const parts = $$('.g-edge, .g-label', svg), nodes = $$('.g-node', svg);
-    const clear = () => { svg.classList.remove('focus'); $$('.on', svg).forEach(n => n.classList.remove('on')); };
-    nodes.forEach(node => {
-      const id = node.dataset.id, mine = parts.filter(p => p.dataset.a === id || p.dataset.b === id);
+    const edges = $$('.g-edge', svg);
+    $$('.g-node', svg).forEach(node => {
+      const id = node.dataset.id, mine = edges.filter(p => p.dataset.a === id || p.dataset.b === id);
       if (!mine.length) return;
-      node.addEventListener('pointerenter', () => {
-        clear();
-        svg.classList.add('focus');
-        node.classList.add('on');
+      node.addEventListener('pointerenter', ev => {
+        if (ev.pointerType !== 'mouse') return;
+        light(svg, [id]);
         mine.forEach(p => {
-          p.classList.add('on');
-          nodes.filter(n => n.dataset.id === p.dataset.a || n.dataset.id === p.dataset.b).forEach(n => n.classList.add('on'));
+          $$(`[data-a="${p.dataset.a}"][data-b="${p.dataset.b}"], [data-id="${p.dataset.a}"], [data-id="${p.dataset.b}"]`, svg).forEach(n => n.classList.add('on'));
         });
       });
-      node.addEventListener('pointerleave', clear);
+      node.addEventListener('pointerleave', () => light(svg, svg.scene));
     });
   });
+  $$('.scenes').forEach(bar => {
+    const list = JSON.parse(bar.dataset.scenes), svg = $('.graph', bar.parentElement), box = svg.closest('.swipe');
+    const play = $('.scene-play', bar), buttons = $$('button:not(.scene-play)', bar), text = $('.scene-text', bar), intro = text.textContent;
+    const steps = play ? $$('.steps li', bar.closest('.story')) : [];
+    let now = -1, timer;
+    const go = i => {
+      now = i;
+      svg.scene = i < 0 ? null : list[i].on;
+      light(svg, svg.scene);
+      buttons.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+      steps.forEach((li, k) => li.classList.toggle('now', k === i));
+      text.textContent = i < 0 ? intro : (play ? `Step ${i + 1} of ${list.length}: ` : '') + list[i].text;
+      if (i < 0 || !box || box.scrollWidth <= box.clientWidth) return;
+      // on a phone, bring the lit part of the diagram into view
+      const r = list[i].on.map(id => $(`[data-id="${id}"]`, svg)).filter(Boolean).map(n => n.getBoundingClientRect());
+      const mid = (Math.min(...r.map(x => x.left)) + Math.max(...r.map(x => x.right))) / 2, b = box.getBoundingClientRect();
+      box.scrollBy({ left: mid - (b.left + b.width / 2), behavior: calm.matches ? 'auto' : 'smooth' });
+    };
+    const stop = () => { clearTimeout(timer); timer = 0; if (play) play.textContent = 'Play'; };
+    const next = () => { go(now + 1); timer = now < list.length - 1 ? setTimeout(next, 3400) : 0; if (!timer) stop(); };
+    buttons.forEach((b, i) => b.addEventListener('click', () => { stop(); go(now === i ? -1 : i); }));
+    if (play) play.addEventListener('click', () => {
+      if (timer) return stop();
+      if (now >= list.length - 1) now = -1;
+      play.textContent = 'Pause';
+      next();
+    });
+  });
+
+  // Sliders: color the part before the handle
+  const fill = n => n.style.setProperty('--fill', `${(n.value - n.min) / (n.max - n.min) * 100}%`);
+  $$('input[type=range]').forEach(n => { fill(n); n.addEventListener('input', () => fill(n)); });
+  const num = n => n.toLocaleString('en-US');
+
+  // Platform finder: the needs a visitor selects sort and mark the comparison table
+  const finder = $('.chooser'), table = $('.versus tbody');
+  if (finder && table) {
+    const boxes = $$('input', finder), out = $('.match', finder), rows = $$('tr', table), first = out.innerHTML;
+    const update = () => {
+      const want = boxes.filter(b => b.checked).map(b => b.value);
+      const score = rows.map((row, i) => ({ row, i, n: want.filter(w => row.dataset.needs.split(' ').includes(w)).length })).sort((a, b) => b.n - a.n || a.i - b.i);
+      const top = rows.map(x => x.getBoundingClientRect().top);
+      score.forEach(({ row, n }) => {
+        row.classList.toggle('hit', n > 0);
+        $('.hits', row)?.remove();
+        if (n) { const h = document.createElement('small'); h.className = 'hits'; h.textContent = want.length === 1 ? 'Fits what you need' : `Fits ${n} of your ${want.length} needs`; $('th', row).append(h); }
+        table.append(row);
+      });
+      if (!calm.matches) rows.forEach((row, i) => { const d = top[i] - row.getBoundingClientRect().top; if (d) row.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.4,.14,.3,1)' }); });
+      if (!want.length) { out.innerHTML = first; return; }
+      const list = score.filter(x => x.n).slice(0, 3);
+      out.innerHTML = '<p><strong>Your best matches</strong></p><ul></ul><a class="more" href="#compare">See them in the comparison</a>';
+      list.forEach(({ row, n }) => {
+        const li = document.createElement('li'), a = document.createElement('a'), c = document.createElement('span');
+        a.href = $('th a', row).getAttribute('href'); a.textContent = row.dataset.name; c.textContent = want.length === 1 ? '' : `${n} of ${want.length}`;
+        li.append(a, c); $('ul', out).append(li);
+      });
+    };
+    boxes.forEach(b => { b.checked = false; b.addEventListener('change', update); });
+  }
+
+  // Insights: self-check, checklist, the reports example and the freshness slider
+  const check = $('.self-check');
+  if (check) {
+    const boxes = $$('input', check), out = $$('.check-out p', check);
+    const update = () => {
+      const n = boxes.filter(b => b.checked).length;
+      out[0].textContent = n;
+      out[1].textContent = !n ? 'Nothing ticked yet.' : n < 3 ? `of ${boxes.length} ticked. Start with the advice under your answer${n > 1 ? 's' : ''}.` : `of ${boxes.length} ticked. These problems often share one cause, so look at them together.`;
+    };
+    boxes.forEach(b => b.addEventListener('change', update));
+    update();
+  }
+  const list = $('.check-list');
+  if (list) {
+    const boxes = $$('input', list), key = 'acclence-checklist';
+    const update = () => {
+      const on = boxes.filter(b => b.checked).map(b => b.value);
+      $('.tool-say', list).textContent = on.length === boxes.length ? `All ${boxes.length} ready. You are well prepared for a first meeting.` : `${on.length} of ${boxes.length} ready`;
+      $('.meter i', list).style.setProperty('--v', on.length / boxes.length);
+      try { localStorage.setItem(key, on.join()); } catch { /* private mode: lasts for this page */ }
+    };
+    let saved = [];
+    try { saved = (localStorage.getItem(key) || '').split(','); } catch { /* nothing saved */ }
+    boxes.forEach(b => { b.checked = saved.includes(b.value); b.addEventListener('change', update); });
+    $('.clear-list', list).addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); update(); });
+    update();
+  }
+  const gap = $('.tool.gap');
+  if (gap) {
+    const boxes = $$('input', gap), low = Number(gap.dataset.base), high = low + boxes.reduce((t, b) => t + Number(b.value), 0);
+    const update = () => {
+      const left = boxes.reduce((t, b) => t + (b.checked ? 0 : Number(b.value)), 0);
+      $('.sales-n', gap).textContent = num(low + left);
+      $('.bar.sales', gap).style.setProperty('--v', (low + left) / high);
+      gap.classList.toggle('even', !left);
+      $('.tool-say', gap).textContent = left ? `The reports differ by ${left} orders. Tick a cause to remove it.` : 'Both reports now show the same number. No new dashboard was needed.';
+    };
+    boxes.forEach(b => { b.checked = false; b.addEventListener('change', update); });
+  }
+  const fresh = $('.tool.fresh');
+  if (fresh) {
+    const n = $('input', fresh), items = $$('li', fresh), names = $$('.ticks-row span', fresh);
+    const update = () => { items.forEach((li, i) => li.classList.toggle('on', i === Number(n.value))); n.setAttribute('aria-valuetext', names[n.value].textContent); };
+    n.addEventListener('input', update);
+    n.value = 0;
+    fill(n);
+    update();
+  }
 
   // Client logos: a second copy of the list makes the loop seamless
   const clients = $('.clients');
