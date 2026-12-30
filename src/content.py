@@ -10,6 +10,10 @@ SITE = dict(
     australia="37 Trevor Toms Dr, Acacia Gardens NSW 2763",
     linkedin="https://www.linkedin.com/company/acclence/",
     facebook="https://www.facebook.com/people/Acclence/61555657457758/",
+    # TODO: the live site has no address for this icon. Replace "#" with the real profile, e.g. "https://x.com/name"
+    twitter="#",
+    # TODO: copied from the live site, which has only the country code. Add the full number after 91, digits only.
+    whatsapp="https://api.whatsapp.com/send?phone=91&text=Hi",
     # Form service URL (Formspree, your own API...). Empty = the form opens the visitor's email app.
     form_endpoint="",
     # True adds a noindex tag so the preview does not compete with acclence.com. Set False at go-live.
@@ -23,7 +27,10 @@ CLIENTS = [("cox", "Cox"), ("helen-of-troy", "Helen of Troy"), ("industria", "In
 
 SERVICES = [
     dict(slug="bi-data-warehousing", name="BI & Data Warehousing", icon="chart",
-         short="Bring your data into one place, then turn it into reports and dashboards people rely on.",
+         problem="Reports that disagree with each other?",
+         short="We bring your data into one place, so every report starts from the same numbers.",
+         signs=['Two teams bring different figures to the same meeting.', 'Reports are put together by hand in spreadsheets.', 'Data sits in several systems and nobody sees all of it.'],
+         proof="retail",
          lead="We evaluate, design, build and tune business intelligence solutions that show you what is happening across the business.",
          body=["Useful answers often sit across several databases, applications and systems. We bring that data together and build the warehouse, analytics and reporting around the way your business works.",
                "Our consultants cover the business side and the technical side, from shaping a data strategy to running the finished reporting applications."],
@@ -36,7 +43,10 @@ SERVICES = [
                 ("ETL and migration", "ETL implementation and moves between BI platforms, managed to an agreed timeline and budget."),
                 ("BI inside your applications", "Reporting connected to CRM, ERP and web applications, close to where decisions are made.")]),
     dict(slug="cloud-integration", name="Cloud Integration", icon="cloud",
-         short="Connect, cleanse and manage data across cloud and on-premise applications.",
+         problem="People retyping data between systems?",
+         short="We connect your cloud and on-premise applications, so data is entered once.",
+         signs=['People copy the same data from one system into another.', 'An update in one application does not reach the others.', 'Every new application needs its own custom connection.'],
+         proof="logistics",
          lead="Our architects and migration specialists help you integrate, cleanse and manage data from your web-based applications.",
          body=["We work with data integration to AWS, Azure, Google and Oracle clouds, and specialize in integration platform as a service (iPaaS).",
                "An iPaaS brings application and data integration into one cloud platform. Workflows are developed, run and governed in the same place, whether the systems are on-premise or in the cloud."],
@@ -49,7 +59,9 @@ SERVICES = [
                 ("Data quality and master data", "Consistent, checked records shared between applications."),
                 ("Security and governance", "One place to control access and see how data moves.")]),
     dict(slug="big-data", name="Big Data", icon="layers",
-         short="Plan, build and run data platforms that turn large, scattered data into insight.",
+         problem="More data than you can use?",
+         short="We plan, build and run platforms that turn large, scattered data into answers.",
+         signs=['Data arrives faster than your current systems can handle.', 'It comes from many devices, platforms and domains.', 'You collect it, but few decisions depend on it.'],
          lead="We help organizations get value from big data and turn it into insight they can act on.",
          body=["Data now arrives from many devices, platforms and domains. We provide full life-cycle solutions for that complexity, from the first strategy conversation to day-to-day running.",
                "Our team is experienced across a wide range of big data technologies."],
@@ -64,7 +76,9 @@ SERVICES = [
                 ("Provisioning", "Getting the right data to the people and systems that need it."),
                 ("Performance and maintenance", "Keeping the platform fast and dependable.")]),
     dict(slug="technology-staffing", name="Technology Staffing", icon="people",
-         short="Permanent and contract IT professionals for development, infrastructure and data teams.",
+         problem="Projects waiting for the right people?",
+         short="We find and screen permanent and contract IT professionals for your team.",
+         signs=['A technical role has been open for months.', 'You need a specialist for one project, not forever.', 'Strong candidates choose another employer.'],
          lead="In-demand technical people are hard to hire. We help you find, screen and win them.",
          body=["We start with what your organization needs, then build a recruitment approach around it. We help you screen thoroughly, present your organization well and give candidates a good experience.",
                "We place both permanent and contract professionals."],
@@ -79,7 +93,8 @@ SERVICES = [
 ]
 
 AUTOMATION = dict(slug="workato", name="Automation", icon="flow",
-                  short="Transfer data between systems and applications automatically, without manual entry.")
+                  problem="Routine work eating up the day?",
+                  short="We automate the steps between your applications, such as quote to cash.")
 
 IPAAS = ("An integration platform as a service (iPaaS) combines application and data integration in one cloud platform. "
          "It covers batch and real-time integration, native connectors, APIs, master data, data quality and security.")
@@ -174,6 +189,7 @@ PLATFORMS = [
 
 CASES = [
     dict(id="logistics", tab="Logistics", title="Shipping documents that enter themselves",
+         systems="Salesforce, AS/400 mainframe, customs portal", approach="MuleSoft Anypoint Platform with MuleSoft RPA",
          problem="A logistics company typed data from scanned shipping documents into three systems. Two of them, an AS/400 mainframe and a customs portal, had no API.",
          flow=[("Scanned document", "A new file arrives"), ("MuleSoft and OCR", "Data is extracted and validated"),
                ("Salesforce", "The record is updated"), ("RPA bot", "Works where there is no API"), ("AS/400 and customs", "Entry and filing are completed")],
@@ -184,6 +200,7 @@ CASES = [
                        outcome="Compliance checks are more consistent, and the team can see where every shipping document is."),
          results=[("75%", "less document processing time"), ("90%", "fewer data-entry errors")]),
     dict(id="retail", tab="Retail", title="One view of every customer",
+         systems="Shopify, Salesforce, Marketo, SAP", approach="API-led integration with MuleSoft",
          problem="A retailer ran Shopify, Salesforce, Marketo and SAP with little connection between them. Data was reconciled by hand and reports were inaccurate.",
          flow=[("Shopify and Marketo", "Orders and campaigns"), ("System APIs", "One for each application"),
                ("Process APIs", "Customer sync and order to cash"), ("Salesforce and SAP", "Records stay in step"), ("Dashboard", "Orders and customers together")],
@@ -194,6 +211,7 @@ CASES = [
                        outcome="Inventory and finance reports are accurate in real time, and marketing spend brings a better return."),
          results=[("40%", "faster order processing"), ("360°", "view of the customer")]),
     dict(id="manufacturing", tab="Manufacturing", title="New apps on top of legacy systems",
+         systems="In-house ERP and MES", approach="API-led integration with MuleSoft",
          problem="A manufacturer depended on in-house ERP and MES systems. Every new digital project needed another brittle point-to-point connection.",
          flow=[("ERP and MES", "Existing systems stay in place"), ("System APIs", "Secure access to stock and orders"),
                ("Process APIs", "Inventory and production combined"), ("Experience APIs", "Shaped for each audience"), ("Portals and analytics", "Customers, suppliers, planners")],
@@ -216,10 +234,27 @@ INDUSTRIES = [
     ("Media and entertainment", "play", "Bring audience, content and revenue data into one view."),
 ]
 
-PROCESS = [("Choose a service", "Tell us which system, report or role you need help with."),
-           ("Request a meeting", "We talk through your goals, systems and constraints."),
-           ("Receive a custom plan", "You get a recommended approach, scope and next steps."),
-           ("Let’s make it happen", "We build, test and support the solution with your team.")]
+# name, what happens, what the client has at the end of the step
+PROCESS = [("Choose a service", "Tell us which system, report or role is causing trouble.", "A clear starting point"),
+           ("Request a meeting", "We talk through your goals, systems and constraints.", "A shared view of the problem"),
+           ("Receive a custom plan", "We recommend an approach and say what it involves.", "A scope and next steps to review"),
+           ("Let’s make it happen", "We build, test and support the solution with your team.", "A working, supported solution")]
+
+# How Acclence works, each point backed by a project or fact on this site
+PRINCIPLES = [
+    ("flow", "We start with your systems, not a product", "We work with nine integration platforms, so our advice is not tied to one of them."),
+    ("layers", "We keep what already works", "For a manufacturer, we opened up the data in its older systems without replacing them."),
+    ("shield", "We plan for what can go wrong", "In our logistics project, exceptions are handled, every step is logged and the team is notified."),
+]
+
+FAQ = [
+    ("Do we have to replace our current systems?", "Usually not. Integration works with the systems you already run. For one manufacturer, we gave new applications access to ERP and MES data while both systems stayed in place."),
+    ("What if one of our systems has no API?", "It can still be connected. For a logistics company, a software robot (RPA) enters data into a mainframe and a customs portal that have no API."),
+    ("Which integration platform should we choose?", "It depends on the systems you run, the people who will use it and your budget. We work with nine platforms and compare the options with you before you commit."),
+    ("Can you work with both cloud and on-premise systems?", "Yes. Many of the platforms we use run in the cloud, on-premise or across both."),
+    ("Can you provide people instead of a full project?", "Yes. We place permanent and contract professionals in development, infrastructure, functional IT, and data and analytics."),
+    ("Where is your team?", "Our headquarters are in Prosper, Texas. We also have an office in Australia and a development center in Bangalore, India."),
+]
 
 COMPARE = [
     dict(name="Application integration", promise="Keeps your systems in step",

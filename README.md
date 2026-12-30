@@ -3,7 +3,7 @@
 Static HTML, CSS and JavaScript. No framework and no build step needed to host it.
 
     docs/                 The website. GitHub Pages serves this folder.
-      *.html              21 pages, plus 404.html
+      *.html              22 pages, plus 404.html
       assets/             CSS, JavaScript, images and the Poppins font
     src/
       content.py          All text, contact details and settings
@@ -27,9 +27,30 @@ This rewrites every HTML file in `docs/`, including the shared header and footer
 
 Preview: `python3 -m http.server 8000 -d docs`, then open http://localhost:8000
 
+## Adding a case study, question or office
+
+- Case studies: `CASES` in `src/content.py`. Copy one entry and change it; the homepage tabs and the "Our work" page update themselves.
+- Common questions: `FAQ` in the same file.
+- Company figures: `STATS`. The homepage tiles and page descriptions also mention "18 years", so search for it in `src/` if that changes.
+
+## Light and dark version
+
+Light is the default. Visitors switch with the round button in the header, and their browser remembers the choice.
+All colors are listed at the top of `docs/assets/css/style.css`: `:root` is light, `:root[data-theme=dark]` is dark. `assets/img/logo-dark.webp` is the logo for dark backgrounds.
+
 ## Contact form
 
 GitHub Pages cannot run PHP, so the old `contactscript.php` does not work here. By default the form opens the visitor's email app with the message filled in. To send it directly, set `form_endpoint` in `src/content.py` to a service that accepts JSON (Formspree, or your own API) and rebuild.
+
+## Animation
+
+All animation is plain CSS in the "Motion" section at the end of `docs/assets/css/style.css`. A short script in `main.js` adds the class `seen` to a block when it scrolls into view. No animation library is used.
+
+- Speed of the data signal: `.32s` per step, in the "Data flows" rules. Change it in both places.
+- Speed of the client logos: `45` pixels per second, in `main.js`.
+- To turn off one effect, delete its block of `.motion` rules. The content then simply shows without moving.
+
+Visitors who have turned on "reduce motion" on their device see a still page.
 
 ## Go live on acclence.com
 

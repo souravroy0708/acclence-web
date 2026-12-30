@@ -4,6 +4,25 @@
 
   $$('[data-year]').forEach(n => { n.textContent = new Date().getFullYear(); });
 
+  // Light and dark version. Light is the default; the choice is remembered in this browser.
+  const root = document.documentElement, theme = $('.theme');
+  const setTheme = dark => {
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    theme.setAttribute('aria-pressed', dark);
+    theme.title = `Switch to ${dark ? 'light' : 'dark'} version`;
+    $('meta[name=theme-color]').content = dark ? '#0c121e' : '#263045';
+  };
+  const savedDark = () => { try { return localStorage.getItem('theme') === 'dark'; } catch { return root.dataset.theme === 'dark'; } };
+  setTheme(savedDark());
+  theme.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* private mode: lasts for this page */ }
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => setTheme(dark));
+    else setTheme(dark);
+  });
+  addEventListener('storage', ev => { if (ev.key === 'theme') setTheme(savedDark()); }); // other open tabs
+  addEventListener('pageshow', ev => { if (ev.persisted) setTheme(savedDark()); });      // back button
+
   // Mobile menu and dropdowns
   const menu = $('.menu-btn'), head = $('.site-head');
   const setMenu = open => { head.classList.toggle('open', open); menu.setAttribute('aria-expanded', open); };
@@ -25,10 +44,38 @@
     else if (head.classList.contains('open')) { setMenu(false); menu.focus(); }
   });
 
+  // Motion: mark blocks as they scroll into view. All effects live in style.css.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const replay = el => { el.classList.remove('seen'); void el.offsetWidth; el.classList.add('seen'); };
+  if ('IntersectionObserver' in window) {
+    $$('.stats dl, .case dl, .story .case-top dl').forEach(n => n.classList.add('figures'));
+    $$('.why-photo, .photo, .collage').forEach(n => n.classList.add('uncover'));
+    $$('.line, .inds li').forEach(n => n.classList.add('draw'));
+    $$('.draw .icon :is(path, rect, circle)').forEach(n => n.setAttribute('pathLength', 1));
+    const watch = (targets, options) => {
+      const io = new IntersectionObserver(list => list.forEach(en => {
+        if (en.isIntersecting) { en.target.classList.add('seen'); io.unobserve(en.target); }
+      }), options);
+      $$(targets).forEach(n => io.observe(n));
+    };
+    watch('.flow, .line, .process ol, .figures, .draw', { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    watch('.uncover', { rootMargin: '0px 0px -4% 0px' }); // photos start at once, so no empty space shows
+    const setMotion = () => document.documentElement.classList.toggle('motion', !calm.matches);
+    calm.addEventListener('change', setMotion);
+    setMotion();
+    new IntersectionObserver(([en]) => head.classList.toggle('stuck', !en.isIntersecting)).observe($('.topbar'));
+  }
+
   // Project tabs. Without JavaScript every project is shown.
   const cases = $('.cases');
   if (cases) {
     const tabs = $$('[role=tab]', cases);
+    const bar = $('.tabs', cases);
+    const slide = () => {
+      const t = $('[aria-selected=true]', bar);
+      bar.style.setProperty('--x', `${t.offsetLeft}px`);
+      bar.style.setProperty('--w', t.offsetWidth);
+    };
     const show = (tab, focus) => {
       tabs.forEach(t => {
         const on = t === tab;
@@ -36,10 +83,15 @@
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
       });
+      slide();
+      if (cases.classList.contains('picked')) $$('.flow, .figures', document.getElementById(tab.getAttribute('aria-controls'))).forEach(replay);
       if (focus) tab.focus();
     };
     cases.classList.add('js');
+    bar.classList.add('slide');
     show(tabs[0]);
+    addEventListener('load', slide);
+    addEventListener('resize', slide);
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => { cases.classList.add('picked'); show(t); });
       t.addEventListener('keydown', ev => {
@@ -50,6 +102,29 @@
         show(tabs[(to + tabs.length) % tabs.length], true);
       });
     });
+  }
+
+  // Client logos: a second copy of the list makes the loop seamless
+  const clients = $('.clients');
+  if (clients) {
+    const track = $('.track', clients), pause = $('.pause', clients), copy = $('ul', track).cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true');
+    $$('img', copy).forEach(i => { i.alt = ''; });
+    const setTime = () => track.style.setProperty('--time', `${track.scrollWidth / 2 / 45}s`); // 45 pixels a second
+    const apply = () => {
+      clients.classList.toggle('moving', !calm.matches);
+      pause.hidden = calm.matches;
+      if (calm.matches) copy.remove(); else { track.append(copy); setTime(); }
+    };
+    pause.addEventListener('click', () => {
+      pause.textContent = clients.classList.toggle('paused') ? 'Play' : 'Pause';
+      pause.setAttribute('aria-label', `${pause.textContent} client logos`);
+    });
+    pause.setAttribute('aria-label', 'Pause client logos');
+    calm.addEventListener('change', apply);
+    addEventListener('load', apply);
+    addEventListener('resize', () => { if (!calm.matches) setTime(); });
+    apply();
   }
 
   // Contact form

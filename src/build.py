@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Builds every page in docs/ from content.py. Standard library only.  Usage: python3 src/build.py"""
+import json
 from html import escape as e
 from pathlib import Path
-from content import (AUTOMATION, CASES, CHOOSER, CLIENTS, COMPARE, INDUSTRIES, IPAAS, PLATFORMS, PROCESS, SERVICES, SITE, STATS)
+from content import (AUTOMATION, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, INDUSTRIES, IPAAS, PLATFORMS, PRINCIPLES, PROCESS, SERVICES, SITE, STATS)
 
 OUT = Path(__file__).resolve().parent.parent / "docs"
 IMG = "assets/img/"
@@ -26,7 +27,12 @@ ICONS = {
     "code": '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 4.500l-3 15"/>',
     "play": '<rect x="3" y="4" width="18" height="16"/><path d="m10 8.500 5 3.500-5 3.500v-7Z"/>',
     "menu": '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18"/>',
+    "moon": '<path d="M20 14.5A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/>',
+    "sun": '<circle cx="12" cy="12" r="4.200"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M19.100 4.900l-1.800 1.800M6.700 17.300l-1.800 1.800"/>',
     "caret": '<path d="m6 9 6 6 6-6"/>',
+    "twitter": '<path class="s" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/>',
+    "whatsapp": '<path class="s" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>',
     "linkedin": '<path class="s" d="M4 9h3.500v11H4zM5.750 3.500a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM10 9h3.300v1.600c.6-1 1.800-1.900 3.500-1.900 3 0 4.200 1.900 4.200 5V20h-3.500v-5.700c0-1.600-.5-2.600-1.800-2.600-1.500 0-2.200 1-2.200 2.700V20H10z"/>',
     "facebook": '<path class="s" d="M13.500 21v-7.500H16l.5-3.200h-3V8.400c0-1 .4-1.700 1.800-1.700h1.400V3.900c-.5-.1-1.400-.2-2.300-.2-2.500 0-4 1.500-4 4.200v2.400H7.700v3.200h2.700V21z"/>',
 }
@@ -47,9 +53,12 @@ def logo_or_name(p):
     return f'<h3 class="plogo plogo-text">{e(p["name"])}</h3>'
 
 
-NAV = [("index", "Home", None), ("about-us", "About us", None), ("services", "Services", SERVICES),
-       ("solutions", "iPaaS solutions", PLATFORMS), ("partner", "Partner", None),
-       ("industries", "Industries", None), ("contact-us", "Contact us", None)]
+# Runs before the page is painted, so a dark page never flashes white
+THEME = """(function(d){d.classList.add("has-js");try{if(localStorage.getItem("theme")==="dark")d.dataset.theme="dark"}catch(e){}})(document.documentElement)"""
+
+NAV = [("index", "Home", None), ("about-us", "About", None), ("services", "Services", SERVICES),
+       ("solutions", "iPaaS solutions", PLATFORMS), ("case-studies", "Our work", None),
+       ("industries", "Industries", None), ("partner", "Partner", None), ("contact-us", "Contact", None)]
 
 
 def nav(cur, section):
@@ -68,8 +77,9 @@ def nav(cur, section):
 
 
 def social():
-    return (f'<a href="{SITE["linkedin"]}" aria-label="Acclence on LinkedIn">{icon("linkedin")}</a>'
-            f'<a href="{SITE["facebook"]}" aria-label="Acclence on Facebook">{icon("facebook")}</a>')
+    links = [("facebook", "Acclence on Facebook"), ("twitter", "Acclence on X (Twitter)"),
+             ("whatsapp", "Message Acclence on WhatsApp"), ("linkedin", "Acclence on LinkedIn")]
+    return "".join(f'<a href="{e(SITE[k])}" aria-label="{label}">{icon(k)}</a>' for k, label in links)
 
 
 def page(slug, title, desc, body, section=None):
@@ -82,6 +92,13 @@ def page(slug, title, desc, body, section=None):
 <a class="btn btn-line" href="mailto:{m}">{icon("mail")}{m}</a>
 </div></section>
 """
+    org = ""
+    if slug == "index":
+        org = '<script type="application/ld+json">' + json.dumps({
+            "@context": "https://schema.org", "@type": "Organization", "name": SITE["name"], "url": "https://acclence.com/",
+            "logo": "https://acclence.com/assets/img/favicon-192.png", "email": SITE["email"], "description": desc,
+            "sameAs": [SITE["linkedin"], SITE["facebook"]],
+            "location": [{"@type": "Place", "address": a} for a in (SITE["hq"], SITE["australia"] + ", Australia", SITE["offshore"])]}) + "</script>\n"
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -93,11 +110,12 @@ def page(slug, title, desc, body, section=None):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#263045">
+<script>{THEME}</script>
 <link rel="icon" type="image/png" sizes="48x48" href="{IMG}favicon-48.png">
 <link rel="apple-touch-icon" href="{IMG}favicon-192.png">
 <link rel="preload" href="assets/fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
-</head>
+{org}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="topbar" role="region" aria-label="Contact details"><div class="wrap">
@@ -107,7 +125,8 @@ def page(slug, title, desc, body, section=None):
 <a class="quote" href="contact-us.html">Get a quote</a>
 </div></div>
 <header class="site-head"><div class="wrap">
-<a class="brand" href="index.html">{img("logo", "Acclence home", 433, 136, lazy=False)}</a>
+<a class="brand" href="index.html">{img("logo", "Acclence home", 433, 136, "on-light", lazy=False)}{img("logo-dark", "Acclence home", 433, 136, "on-dark")}</a>
+<button type="button" class="theme" aria-pressed="false" aria-label="Dark version" title="Switch to dark version"><span class="to-dark">{icon("moon")}</span><span class="to-light">{icon("sun")}</span></button>
 <button type="button" class="menu-btn" aria-expanded="false" aria-controls="nav">{icon("menu")}<span>Menu</span></button>
 <nav id="nav" aria-label="Main"><ul>{nav(slug, section)}</ul><div class="nav-foot"><a class="btn" href="contact-us.html">Get a quote</a><a href="mailto:{m}">{m}</a></div></nav>
 </div></header>
@@ -119,7 +138,7 @@ def page(slug, title, desc, body, section=None):
 <p>Acclence helps clients connect their data and applications. We know where application integration ends and data integration begins, and how to join the two.</p>
 <p class="social">{social()}</p></div>
 <div><h2>Quick links</h2><ul>
-<li><a href="index.html">Home</a></li><li><a href="about-us.html">About us</a></li><li><a href="services.html">Services</a></li><li><a href="solutions.html">iPaaS solutions</a></li><li><a href="partner.html">Partner</a></li><li><a href="industries.html">Industries</a></li><li><a href="career.html">Careers</a></li><li><a href="contact-us.html">Contact us</a></li></ul></div>
+<li><a href="index.html">Home</a></li><li><a href="about-us.html">About us</a></li><li><a href="services.html">Services</a></li><li><a href="solutions.html">iPaaS solutions</a></li><li><a href="case-studies.html">Our work</a></li><li><a href="partner.html">Partner</a></li><li><a href="industries.html">Industries</a></li><li><a href="career.html">Careers</a></li><li><a href="contact-us.html">Contact us</a></li></ul></div>
 <div><h2>Services</h2><ul>{"".join(f'<li><a href="{s["slug"]}.html">{e(s["name"])}</a></li>' for s in SERVICES)}</ul></div>
 <div class="foot-mail"><h2>Talk to our support</h2><p><a class="big-mail" href="mailto:{m}">{m}</a></p><p>For careers, write to <a href="mailto:{SITE["hr_email"]}">{SITE["hr_email"]}</a></p></div>
 </div><div class="legal"><div class="wrap">Copyright © <span data-year>2026</span> Acclence</div></div></footer>
@@ -137,44 +156,65 @@ def band(h1, trail=()):
 
 
 def clients():
-    logos = "".join(f'<li><img src="{IMG}c-{k}.webp" alt="{e(n)}" class="c-{k}" loading="lazy"></li>' for k, n in CLIENTS)
-    return f'<section class="clients"><div class="wrap"><h2>Our clients</h2><ul>{logos}</ul></div></section>'
+    logos = "".join(f'<li><img src="{IMG}c-{k}.webp" alt="{e(n)}" class="c-{k}"></li>' for k, n in CLIENTS)
+    return f'<section class="clients"><div class="wrap"><h2>Our clients</h2><button type="button" class="pause" hidden>Pause</button></div><div class="wrap rail"><div class="track"><ul>{logos}</ul></div></div></section>'
 
 
 def service_line(items):
-    cols = "".join(f'<li><span class="node">{icon(s["icon"])}</span><h3>{e(s["name"])}</h3><p>{e(s["short"])}</p>'
-                   f'<a class="more" href="{s["slug"]}.html">Explore {e(s["name"] if s["name"] != "Automation" else "automation with Workato")}</a></li>' for s in items)
+    cols = "".join(f'<li style="--i:{i}"><span class="node">{icon(s["icon"])}</span><h3>{e(s["name"])}</h3><p><strong>{e(s["problem"])}</strong> {e(s["short"])}</p>'
+                   f'<a class="more" href="{s["slug"]}.html">Explore {e(s["name"] if s["name"] != "Automation" else "automation with Workato")}</a></li>' for i, s in enumerate(items))
     return f'<ul class="line n{len(items)}">{cols}</ul>'
 
 
+def rise(text):
+    """Text that slides up from behind an edge. The real text is always in the page."""
+    return " ".join(f'<span class="rise"><span style="--i:{i}">{e(w)}</span></span>' for i, w in enumerate(text.split()))
+
+
 def flow_list(steps, cls=""):
-    li = "".join(f"<li><strong>{e(a)}</strong><span>{e(b)}</span></li>" for a, b in steps)
+    li = "".join(f'<li style="--i:{i}"><strong>{e(a)}</strong><span>{e(b)}</span></li>' for i, (a, b) in enumerate(steps))
     return f'<ol class="flow {cls}" style="--n:{len(steps)}">{li}</ol>'
 
 
-def cases(full=False):
+def results(c):
+    return "<dl>" + "".join(f"<div><dd>{rise(a)}</dd><dt>{e(b)}</dt></div>" for a, b in c["results"]) + "</dl>"
+
+
+def cases(title="Results from three real projects"):
     tabs = "".join(f'<button type="button" role="tab" id="t-{c["id"]}" aria-controls="p-{c["id"]}" aria-selected="{"true" if i == 0 else "false"}"{"" if i == 0 else " tabindex=-1"}>{c["tab"]}</button>' for i, c in enumerate(CASES))
     panels = ""
     for c in CASES:
-        more = ""
-        if full:
-            built = "".join(f"<li>{e(x)}</li>" for x in c["full"]["solution"])
-            more = f'<div class="built"><div><h4>What we built</h4><ul>{built}</ul></div><div><h4>What changed</h4><p>{e(c["full"]["outcome"])}</p></div></div>'
-        res = "".join(f"<div><dd>{e(a)}</dd><dt>{e(b)}</dt></div>" for a, b in c["results"])
         panels += (f'<div class="case" role="tabpanel" id="p-{c["id"]}" aria-labelledby="t-{c["id"]}" tabindex="0">'
-                   f'<div class="case-top"><div><h3>{e(c["title"])}</h3><p>{e(c["problem"])}</p></div><dl>{res}</dl></div>'
-                   f'{flow_list(c["flow"])}{more}</div>')
-    link = '<p class="case-link"><a href="mulesoft.html">See these projects in full</a></p>' if not full else ""
-    return (f'<section class="cases" id="projects"><div class="wrap"><div class="cases-head"><h2>Follow the data through three projects</h2>'
-            f'<div class="tabs" role="tablist" aria-label="Project">{tabs}</div></div>{panels}{link}</div></section>')
+                   f'<div class="case-top"><div><h3>{e(c["title"])}</h3><p>{e(c["problem"])}</p></div>{results(c)}</div>'
+                   f'{flow_list(c["flow"])}<p class="case-link"><a href="case-studies.html#{c["id"]}">Read the {c["tab"].lower()} case study</a></p></div>')
+    return (f'<section class="cases" id="projects"><div class="wrap"><div class="cases-head"><h2>{title}</h2>'
+            f'<div class="tabs" role="tablist" aria-label="Project">{tabs}</div></div>{panels}</div></section>')
+
+
+def story(c):
+    built = "".join(f"<li>{e(x)}</li>" for x in c["full"]["solution"])
+    return (f'<article class="story" id="{c["id"]}"><div class="wrap"><div class="case-top"><div><h2>{e(c["title"])}</h2><p class="lead">{e(c["problem"])}</p></div>{results(c)}</div>'
+            f'<dl class="facts"><div><dt>Industry</dt><dd>{c["tab"]}</dd></div><div><dt>Systems connected</dt><dd>{e(c["systems"])}</dd></div><div><dt>Approach</dt><dd>{e(c["approach"])}</dd></div></dl>'
+            f'{flow_list(c["flow"], "light")}'
+            f'<div class="built"><div><h3>What we built</h3><ul>{built}</ul></div><div><h3>What changed</h3><p>{e(c["full"]["outcome"])}</p></div></div></div></article>')
+
+
+def proof(cid):
+    c = next(x for x in CASES if x["id"] == cid)
+    a, b = c["results"][0]
+    return (f'<div class="proof"><p class="figure">{e(a)}</p><div><h2>{e(b[0].upper() + b[1:])}</h2><p>{e(c["title"])}, for a {"logistics company" if cid == "logistics" else "retailer" if cid == "retail" else "manufacturer"}.</p>'
+            f'<a class="more" href="case-studies.html#{cid}">Read the case study</a></div></div>')
 
 
 def why():
+    li = "".join(f'<li>{icon(i)}<div><h3>{e(a)}</h3><p>{e(b)}</p></div></li>' for i, a, b in PRINCIPLES)
     return f"""<section class="why"><div class="why-photo">{img("why-team", "Colleagues working together around a table", 1040, 720)}</div>
-<div class="why-panel"><h2>Specialists in iPaaS implementation</h2>
-<p>We bring business and technology experts together, so the integration fits the process it supports.</p>
-<ul><li>{icon("flow")}<div><h3>Platform choice that fits</h3><p>We work across nine integration platforms and recommend one for your systems, budget and team.</p></div></li>
-<li>{icon("people")}<div><h3>A professional team</h3><p>Architects, developers and migration specialists, from the first plan through to support.</p></div></li></ul></div></section>"""
+<div class="why-panel"><h2>How we protect the systems you depend on</h2><ul>{li}</ul></div></section>"""
+
+
+def faq():
+    items = "".join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in FAQ)
+    return f'<section class="faq"><div class="wrap"><div><h2>Common questions before a project</h2><p>Something else on your mind? Write to <a href="mailto:{SITE["email"]}">{SITE["email"]}</a>.</p></div><div>{items}</div></div></section>'
 
 
 def compare():
@@ -204,8 +244,10 @@ def detail(s, items, side_title, section, section_name, extra="", head=""):
     paras = "".join(f"<p>{e(p)}</p>" for p in s["body"])
     lead = s.get("lead") or s["short"]
     steps = f'<h2>{e(s["flow_title"])}</h2>{flow_list(s["flow"], "light")}' if s.get("flow") else ""
+    signs = f'<div class="signs"><h2>Signs you may need this</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in s["signs"])}</ul></div>' if s.get("signs") else ""
+    evidence = proof(s["proof"]) if s.get("proof") else ""
     body = (band(s["name"], [(section, section_name)]) +
-            f'<div class="wrap detail"><article>{head}<p class="lead">{e(lead)}</p>{paras}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats">{feats}</dl></article>'
+            f'<div class="wrap detail"><article>{head}<p class="lead">{e(lead)}</p>{paras}{signs}{steps}<h2>{e(s["items_title"])}</h2><dl class="feats">{feats}</dl>{evidence}</article>'
             f'{aside(items, s["slug"], side_title, s["slug"])}</div>' + extra + closing())
     page(s["slug"], f'{s["name"]} | Acclence', lead, body, section)
 
@@ -222,58 +264,69 @@ def platform_cards(items):
 pages = []
 
 # ---------- Home ----------
-steps = "".join(f'<li>{img(f"step-{i}", "", 185, 185)}<h3>{e(a)}</h3><p>{e(b)}</p></li>' for i, (a, b) in enumerate(PROCESS, 1))
+steps = "".join(f'<li style="--i:{i - 1}">{img(f"step-{i}", "", 185, 185)}<h3>{e(a)}</h3><p>{e(b)}</p><p class="gets"><span>You get</span> {e(g[0].lower() + g[1:])}</p></li>' for i, (a, b, g) in enumerate(PROCESS, 1))
 half = "".join(f'<li>{e(n)}</li>' for n, _, _ in INDUSTRIES)
 page("index", "Acclence | Data and application integration consulting",
-     "Acclence connects cloud applications, on-premise systems and data warehouses. 18 years of experience in data and application integration.",
+     "Stop retyping data between systems. Acclence connects cloud applications, on-premise systems and data warehouses, with 18 years of experience.",
      f"""<section class="hero"><picture><source media="(max-width:760px)" srcset="{IMG}hero-m.webp"><img src="{IMG}hero.webp" alt="" width="1920" height="850" fetchpriority="high"></picture>
-<div class="wrap"><div class="hero-text"><h1>Your systems, working as one business</h1>
-<p>Acclence plans, builds and supports data and application integration, so every team works from the same trusted data.</p>
-<p class="actions"><a class="btn" href="contact-us.html">Discuss your project</a><a class="btn btn-ghost" href="#projects">See our projects</a></p></div></div></section>
+<div class="wrap"><div class="hero-text"><h1>{rise("Your systems, working as one business")}</h1>
+<p>We connect the applications and data your company runs on, so people stop retyping information and start trusting it.</p>
+<p class="actions"><a class="btn" href="contact-us.html">Discuss your project</a><a class="btn btn-ghost" href="#projects">See our results</a></p></div></div></section>
 <div class="wrap"><ul class="strip">
-<li>{icon("shield")}<div><h2>Trusted services</h2><p>Experienced people and proven platforms for every project.</p></div></li>
+<li>{icon("shield")}<div><h2>18 years of experience</h2><p>In data and application integration.</p></div></li>
 <li>{icon("clock")}<div><h2>24/7 support</h2><p><a href="mailto:{SITE["email"]}">{SITE["email"]}</a></p></div></li>
-<li>{icon("people")}<div><h2>Expert and professional</h2><p>A team that keeps its technical knowledge up to date.</p></div></li></ul></div>
-<section class="about"><div class="wrap split"><div><h2>18 years of connecting data and applications</h2>
+<li>{icon("globe")}<div><h2>Teams on three continents</h2><p>United States, Australia and India.</p></div></li></ul></div>
+{clients()}
+<section class="services"><div class="wrap"><h2>Which of these problems sounds familiar?</h2>{service_line(SERVICES)}<p class="after"><a class="more" href="services.html">View all services</a></p></div></section>
+{cases()}
+{why()}
+<section class="about"><div class="wrap split"><div><h2>One team for both sides of integration</h2>
 <p>Application integration keeps your systems in step. Data integration gives you one reliable picture of the business. Most companies need both, and we know how to join them.</p>
 <h3>Industries we serve</h3><ul class="ticks">{half}</ul>
 <p class="links"><a class="more" href="industries.html">See what we do by industry</a><a class="more" href="about-us.html">More about Acclence</a></p></div>
 <div class="collage">{img("about-team", "Acclence consultants at work", 569, 614)}</div></div></section>
-{clients()}
-<section class="services"><div class="wrap"><h2>Services for your applications and infrastructure</h2>{service_line(SERVICES)}<p class="after"><a class="more" href="services.html">View all services</a></p></div></section>
-{cases()}
-{why()}
-<section class="process"><div class="wrap"><h2>How we work</h2><ol>{steps}</ol></div></section>""")
+<section class="process"><div class="wrap"><h2>What happens after you contact us</h2><ol>{steps}</ol></div></section>
+{faq()}""" + closing("Tell us what is not working", "Describe the problem in your own words. You do not need a specification."))
 
 # ---------- About ----------
-stats = "".join(f"<div><dd>{a}</dd><dt>{b}</dt></div>" for a, b in STATS)
-page("about-us", "About us | Acclence", "Acclence is a data and application integration consultancy based in Prosper, Texas, with a development center in Bangalore.",
+stats = "".join(f"<div><dd>{rise(a)}</dd><dt>{b}</dt></div>" for a, b in STATS)
+page("about-us", "About us | Acclence", "Acclence is a data and application integration consultancy with 18 years of experience and teams in the United States, Australia and India.",
      band("About us") + f"""<section class="about"><div class="wrap split flip"><div class="photo">{img("about-desk", "A consultant reviewing project charts at her desk", 484, 503)}</div>
 <div><h2>We make separate systems work together</h2>
 <p>Acclence works with clients on data and application integration. We know the difference between the two, and how to connect application and data platforms that were never designed to talk to each other.</p>
-<p>Our headquarters are in Prosper, Texas. Our offshore development center is in Bangalore, India.</p>
+<p>You work with architects, developers and migration specialists who cover the business side as well as the technical side.</p>
 <dl class="duo"><div><dt>{icon("code")}DevOps and development</dt><dd>We build efficient, easy-to-use interfaces and the digital applications behind them.</dd></div>
 <div><dt>{icon("chart")}Automated software and analysis</dt><dd>We use statistical analysis to help you find insight in large volumes of information.</dd></div></dl></div></div></section>
+<section class="stats"><div class="wrap"><h2>Our experience in numbers</h2><dl>{stats}</dl></div></section>
 {compare()}
 {why()}
-<section class="stats"><div class="wrap"><h2>Our experience in numbers</h2><dl>{stats}</dl></div></section>
+<section class="places"><div class="wrap"><h2>Where to find us</h2><ul>
+<li><h3>Prosper, Texas</h3><p>Headquarters</p><p>{SITE["hq"]}</p></li>
+<li><h3>Acacia Gardens, Australia</h3><p>Office</p><p>{SITE["australia"]}</p></li>
+<li><h3>Bangalore, India</h3><p>Development center</p><p>{SITE["offshore"]}</p></li></ul></div></section>
 {clients()}""" + closing())
 
 # ---------- Services ----------
 page("services", "Services | Acclence", "BI and data warehousing, cloud integration, big data, technology staffing and automation from Acclence.",
-     band("Services") + f'<section class="services"><div class="wrap"><h2>Services for your applications and infrastructure</h2>{service_line(SERVICES + [AUTOMATION])}</div></section>'
-     + f'<section class="process"><div class="wrap"><h2>How we work</h2><ol>{steps}</ol></div></section>' + clients() + closing("Not sure which service you need?", "Describe the problem and we will suggest where to start."))
+     band("Services") + f'<section class="services"><div class="wrap"><h2>Start with the problem you want to solve</h2>{service_line(SERVICES + [AUTOMATION])}</div></section>'
+     + cases() + f'<section class="process"><div class="wrap"><h2>What happens after you contact us</h2><ol>{steps}</ol></div></section>' + faq() + clients() + closing("Not sure which service you need?", "Describe the problem and we will suggest where to start."))
 for s in SERVICES:
     extra = ""
     if s["slug"] == "cloud-integration":
         extra = f'<section class="plat-sec mist"><div class="wrap"><h2>Platforms we work with</h2>{platform_cards(PLATFORMS)}</div></section>'
     detail(s, SERVICES, "Our services", "services", "Services", extra)
 
+# ---------- Case studies ----------
+page("case-studies", "Our work | Acclence", "Three integration projects in logistics, retail and manufacturing: the problem, what Acclence built and the results.",
+     band("Our work") + '<div class="stories"><div class="wrap intro"><p class="lead">Three projects, each with the problem, what we built and what changed. We describe clients by industry.</p>'
+     + "".join(f'<a class="more" href="#{c["id"]}">{c["tab"]}</a>' for c in CASES) + "</div>" + "".join(story(c) for c in CASES) + "</div>" + clients()
+     + closing("Facing something similar?", "Ask us how we would approach it with the systems you have."))
+
 # ---------- iPaaS ----------
 page("solutions", "iPaaS solutions | Acclence", "Implementation of Informatica, MuleSoft, Boomi, Oracle, SnapLogic, Jitterbit, Workato, Celigo and IBM WebSphere.",
      band("iPaaS solutions") + f'<section class="plat-sec"><div class="wrap"><div class="intro"><h2>One platform for all your integrations</h2><p>{e(IPAAS)}</p></div>{platform_cards(PLATFORMS)}</div></section>' + chooser() + cases() + closing("Choosing between platforms?", "Tell us which systems you need to connect and we will help you compare."))
 for p in PLATFORMS:
-    detail(p, PLATFORMS, "iPaaS solutions", "solutions", "iPaaS solutions", cases(True) if p["slug"] == "mulesoft" else "", head=f'<div class="detail-logo">{logo_or_name(p)}</div>' if p["logo"] else "")
+    detail(p, PLATFORMS, "iPaaS solutions", "solutions", "iPaaS solutions", cases("Three projects we built with MuleSoft") if p["slug"] == "mulesoft" else "", head=f'<div class="detail-logo">{logo_or_name(p)}</div>' if p["logo"] else "")
 
 # ---------- Partner / Industries / Careers ----------
 partners = ""
@@ -285,7 +338,7 @@ page("partner", "Partnerships | Acclence", "Acclence partners with Informatica a
      band("Partnerships") + f'<section class="plat-sec"><div class="wrap"><div class="intro"><h2>Our partnerships</h2><p>We work with integration vendors whose platforms we know well.</p></div><ul class="platforms two">{partners}</ul></div></section>' + clients() + closing("Interested in partnering with us?", "Tell us about your platform or practice.", "Contact us"))
 ind = "".join(f'<li>{icon(i)}<div><h3>{e(n)}</h3><p>{e(d)}</p></div></li>' for n, i, d in INDUSTRIES)
 page("industries", "Industries | Acclence", "Data and application integration for manufacturing, logistics, energy, hospitality, non-profits, software and media.",
-     band("Industries") + f'<section class="inds"><div class="wrap split"><div class="stick"><h2>What integration can do in your industry</h2><p>Every sector has its own systems and its own gaps between them. These are common places to start.</p><a class="btn" href="contact-us.html">Discuss your project</a></div><ul>{ind}</ul></div></section>' + cases() + clients())
+     band("Industries") + f'<section class="inds"><div class="wrap split"><div class="stick"><h2>What integration can do in your industry</h2><p>Every sector has its own systems, and its own gaps between them. These are common places to start.</p><a class="btn" href="contact-us.html">Discuss your project</a></div><ul>{ind}</ul></div></section>' + cases() + clients())
 areas = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in SERVICES[3]["items"])
 page("career", "Careers | Acclence", "Send your CV to Acclence for permanent and contract IT roles.",
      band("Careers") + f'<section class="about"><div class="wrap split"><div><h2>Permanent and contract roles in IT</h2><p>We recruit for our own team and for our clients. Send your CV to our HR team, with a few lines about the kind of work you want.</p><p class="actions"><a class="btn" href="mailto:{SITE["hr_email"]}?subject=CV%3A%20your%20name%20and%20role">Email your CV</a></p><p>Or write to {SITE["hr_email"]}.</p></div><div class="photo">{img("consultant", "A consultant working at his laptop", 1200, 745)}</div></div></section><div class="wrap areas"><h2>Areas we recruit for</h2><dl class="feats">{areas}</dl></div>')
@@ -307,12 +360,14 @@ page("contact-us", "Contact us | Acclence", "Contact Acclence in Prosper, Texas,
 <label><span>Phone number <small>(optional)</small></span><input type="tel" name="phone" autocomplete="tel"></label>
 <label>What is it about?<select name="topic"><option value="">General question</option><optgroup label="Services">{opts}</optgroup><optgroup label="iPaaS solutions">{popts}</optgroup></select></label>
 <label class="wide">Message<textarea name="message" rows="6" required></textarea></label></div>
-<button class="btn" type="submit">Send message</button><p class="status" role="status"></p></form></div></div></div>""")
+<button class="btn" type="submit">Send message</button><p class="status" role="status"></p></form></div></div></div>
+<section class="next"><div class="wrap"><div><h2>Helpful to include</h2><ul><li>The systems you use today</li><li>What goes wrong, or takes too long</li><li>Any date you are working towards</li></ul><p>No specification? That is fine. A few sentences are enough.</p></div>
+<div><h2>What happens next</h2><ol><li><strong>We read your message</strong> and reply by email.</li><li><strong>We meet</strong> to talk through your goals, systems and constraints.</li><li><strong>You receive a plan</strong> with our recommended approach, scope and next steps.</li></ol></div></div></section>""")
 
 # ---------- 404, extras ----------
 (OUT / "404.html").write_text("""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Acclence</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;font:18px/1.6 Poppins,system-ui,sans-serif;color:#263045;background:#f3f6fb}h1{font-size:40px;line-height:1.15;margin:0 0 12px}a{color:#b9450d;font-weight:600}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;font:18px/1.6 Poppins,system-ui,sans-serif;color:#263045;background:#f3f6fb}h1{font-size:40px;line-height:1.15;margin:0 0 12px}a{color:#b9450d;font-weight:600}.dark body{color:#f2f5fa;background:#121927}.dark a{color:#ff9763}</style><script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.className="dark"}catch(e){}</script></head>
 <body><h1>We can’t find that page</h1><p>It may have moved. <a id="home" href="/">Go to the Acclence home page</a>.</p>
 <script>if(/\\.github\\.io$/.test(location.hostname)){var s=location.pathname.split("/")[1];document.getElementById("home").href="/"+(s?s+"/":"")}</script></body></html>
 """, encoding="utf-8")
