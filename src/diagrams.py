@@ -211,6 +211,17 @@ VISUALS = {
         note="Data enters near the bottom, is stored and shared, and is analyzed at the top.")],
     "informatica-cloud": [tiers("Integrate, trust, then use", [("Use", ["Mobility", "Relationships", "Business process"]), ("Trust", ["Cleansing", "De-duplication", "Validation"]), ("Integrate", ["App integration", "Data integration", "Dev management"])],
         note="Each level rests on the one below. Data is connected first, then checked, and then put to work.")],
+    "mulesoft": [stack("API-led integration in a real project", [
+        ("People and apps", "Who uses the data", ["Customer portal", "Supplier platform", "Analytics portal"]),
+        ("Experience APIs", "Shaped for each app", ["Customer Portal API", "Supplier API", "Analytics API"]),
+        ("Process APIs", "Combine data into one answer", ["Inventory Availability API", "Production Order API"]),
+        ("System APIs", "Controlled access to each system", ["ERP System API", "MES System API"]),
+        ("Existing systems", "Stay where they are", ["Legacy ERP", "Legacy MES"])],
+        note="From our manufacturing project. A new app reuses the layers below it, so it does not need its own connection to the ERP.")],
+    "oracle-integration-cloud": [hub("oc", "What Oracle Integration Cloud brings together", "Oracle|Integration|Cloud", ["Oracle applications", "Third-party|applications"],
+        [("Approvals", "steps that need a person"), ("Monitoring", "what ran, what needs attention")], note="Applications are connected on one side. People keep control on the other.")],
+    "websphere": [hub("ws", "What Cast Iron connects", "Cast Iron", ["SaaS applications", "Cloud applications", "On-premise|applications"],
+        [("Synchronized records", "in near real time"), ("Mobile applications", "data from across the business"), ("Mash-ups", "several sources on one screen")], note="Connections are configured in a graphical interface, not coded.")],
     "dell-boomi": [board("Example: Boomi in healthcare", [
         ("Cloud", ["SaaS", "PaaS", "Cloud services"]),
         ("Patient access", ["Patient portal", "Mobile", "Telemedicine"]),

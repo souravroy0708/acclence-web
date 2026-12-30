@@ -113,8 +113,32 @@
     setPaused(paused);
   }
 
+  // One order in four systems: the button connects them
+  const demo = $('.demo');
+  if (demo) {
+    const b = $('.demo-btn', demo);
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      const on = demo.classList.toggle('joined');
+      demo.classList.toggle('play', on);
+      b.classList.toggle('btn-ghost', on);
+      b.textContent = on ? 'Disconnect them' : 'Connect the systems';
+    });
+  }
+
+  // Our work: the bar shows which project is on screen
+  const jump = $('.jump');
+  if (jump && 'IntersectionObserver' in window) {
+    const links = $$('li a', jump);
+    const io = new IntersectionObserver(list => list.forEach(en => {
+      const a = links.find(l => l.hash === `#${en.target.id}`);
+      if (en.isIntersecting) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    }), { rootMargin: '-40% 0px -59% 0px' });
+    $$('.story').forEach(n => io.observe(n));
+  }
+
   // Project tabs. Without JavaScript every project is shown.
-  const cases = $('.cases:not(.proofs)');
+  const cases = $('.cases:has(.tabs)');
   if (cases) {
     const tabs = $$('[role=tab]', cases);
     const bar = $('.tabs', cases);

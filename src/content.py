@@ -5,6 +5,9 @@ SITE = dict(
     url="https://acclence.com/",
     email="info@acclence.com",
     hr_email="hr@acclence.com",
+    # SAMPLE: put the real number here, then set phone_sample to False
+    phone="+1 000 000 0000",
+    phone_sample=True,
     hq="130 N Preston Road, Suite #224, Prosper, TX 75078",
     hq_short="Prosper, TX 75078",
     offshore="Kasavanahalli, Bangalore, India",
@@ -249,15 +252,16 @@ CASES = [
          results=[("60%", "faster development of new applications")]),
 ]
 
+# name, icon, what we can do, the systems that usually need connecting
 INDUSTRIES = [
-    ("Manufacturing and product", "factory", "Join ERP, production and supplier systems, so stock and order status agree everywhere."),
-    ("Food and beverages", "cup", "Bring orders, inventory and distribution data together, from supplier to shelf."),
-    ("Restaurants and hospitality", "bell", "Connect point of sale, bookings and finance across locations."),
-    ("Transportation and logistics", "truck", "Move shipment, customs and customer data between systems without retyping it."),
-    ("Energy", "bolt", "Combine operational and business data for clearer reporting."),
-    ("Non-profits", "heart", "Link donor, program and finance records, and spend less time on admin."),
-    ("Software and internet", "code", "Connect CRM, billing, support and product data as you grow."),
-    ("Media and entertainment", "play", "Bring audience, content and revenue data into one view."),
+    ("Manufacturing and product", "factory", "Join ERP, production and supplier systems, so stock and order status agree everywhere.", "ERP, production systems (MES), supplier portals"),
+    ("Food and beverages", "cup", "Bring orders, inventory and distribution data together, from supplier to shelf.", "Order management, inventory, distribution"),
+    ("Restaurants and hospitality", "bell", "Connect point of sale, bookings and finance across locations.", "Point of sale, bookings, finance"),
+    ("Transportation and logistics", "truck", "Move shipment, customs and customer data between systems without retyping it.", "Shipment tracking, customs portals, CRM, mainframes"),
+    ("Energy", "bolt", "Combine operational and business data for clearer reporting.", "Operational systems, finance, reporting"),
+    ("Non-profits", "heart", "Link donor, program and finance records, and spend less time on admin.", "Donor management, program records, finance"),
+    ("Software and internet", "code", "Connect CRM, billing, support and product data as you grow.", "CRM, billing, support, product analytics"),
+    ("Media and entertainment", "play", "Bring audience, content and revenue data into one view.", "Audience data, content systems, revenue reporting"),
 ]
 
 # name, what happens, what the client has at the end of the step
@@ -332,6 +336,68 @@ SEO = {
     "career": ("Integration and IT Careers | Acclence", "Looking for permanent or contract IT work? Send your CV to Acclence for roles in development, infrastructure, functional IT, and data and analytics."),
     "contact-us": ("Contact Acclence | Integration Consultants, Texas", "Tell Acclence which systems you need to connect. Offices in Prosper, Texas, Acacia Gardens, Australia, and Bangalore, India. We reply by email."),
 }
+
+# Top of each main page: heading, one or two sentences, button text, button link
+HEADS = {
+    "about-us": ("We make separate systems work together",
+                 "Acclence is a data and application integration consultancy with 18 years of experience, and offices in the United States, Australia and India.", "Talk to us", "contact-us.html"),
+    "services": ("Start with the problem you want to solve", "Reports that disagree, data typed twice, roles that stay open. Choose the one that sounds like your week.", "Discuss your project", "contact-us.html"),
+    "case-studies": ("Three integration projects, and what changed", "Each one shows the problem, what we built and the result. We describe clients by industry.", "Discuss your project", "contact-us.html"),
+    "solutions": ("Nine integration platforms, and help choosing one", "The right platform depends on the systems you run and the people who will use it. We compare the options with you before you commit.", "Compare the platforms", "#compare"),
+    "partner": ("Partnerships with Informatica and Workato", "We work with integration vendors whose platforms we know well, and we connect them to the systems you already run.", "", ""),
+    "industries": ("What integration can do in your industry", "Every sector has its own systems, and its own gaps between them. These are common places to start.", "Discuss your project", "contact-us.html"),
+    "career": ("Permanent and contract roles in IT", "We recruit for our own team and for our clients. Tell us about the kind of work you want.", "Email your CV", "mail-cv"),
+    "contact-us": ("Tell us what is not working", "Describe the problem in your own words. You do not need a specification.", "", ""),
+}
+
+# The interactive example on the homepage. The order is invented.
+# system, then for customer, address and quantity: (typed by hand, connected), and how the data arrived in each case
+ORDER = dict(customer="Harbor Lane Foods", ship="Dallas, TX 75201", quantity="120 cases")
+ORDER_SYSTEMS = [
+    ("CRM", ("Harbour Lane", "Harbor Lane Foods"), None, None, "Typed in by sales"),
+    ("ERP", None, None, ("12 cases", "120 cases"), "Typed again by operations"),
+    ("Warehouse", None, ("Dallas, TX 75210", "Dallas, TX 75201"), None, "Typed again by shipping"),
+    ("Finance", ("Not entered", "Harbor Lane Foods"), ("Not entered", "Dallas, TX 75201"), ("Not entered", "120 cases"), "Still waiting"),
+]
+
+# Comparison table: platform -> choose it when, what it connects, how you build
+PLATFORM_COMPARE = {
+    "informatica-cloud": ("Data quality and master data matter as much as moving the data", "Cloud, on-premise, mobile and social data sources", "One suite of data services"),
+    "mulesoft": ("Several apps need the same data, or older systems have no API", "Any system with an API, and RPA for those without", "Reusable APIs in layers"),
+    "dell-boomi": ("You exchange data with suppliers, customers and partners", "Cloud, SaaS, on-premise and B2B", "A cloud-native, multi-tenant platform"),
+    "oracle-integration-cloud": ("Oracle applications are at the center of your business", "Oracle and third-party applications", "Prebuilt adapters and a browser-based designer"),
+    "snaplogic": ("Business teams want to build some integrations themselves", "Cloud services, databases, enterprise systems and devices", "A visual designer with ready-made Snaps"),
+    "jitterbit": ("Integrations must run in the cloud, on-premise or both", "Thousands of applications", "Templates, point and click"),
+    "workato": ("Workflows such as quote to cash cross several applications", "Cloud and on-premise applications", "No-code and low-code automation"),
+    "celigo": ("NetSuite is one of your core systems", "Popular SaaS applications", "Ready-made Smart Connectors, or the full platform"),
+    "websphere": ("You already run Cast Iron, or prefer configuration to code", "SaaS, cloud and on-premise applications", "Configuration and templates"),
+}
+
+# One line under each platform name in the menu
+MENU_NOTES = {"informatica-cloud": "Data quality and master data", "mulesoft": "APIs, and RPA for older systems", "dell-boomi": "SaaS and trading partners",
+              "oracle-integration-cloud": "Oracle and other applications", "snaplogic": "Visual, ready-made building blocks", "jitterbit": "Templates that run anywhere",
+              "workato": "Workflow automation", "celigo": "NetSuite and other SaaS", "websphere": "Cloud to on-premise"}
+
+# ---------------------------------------------------------------------------
+# SAMPLES TO REPLACE. Put in the real text, then change sample=True to sample=False.
+# While sample is True, the preview shows a "Sample" label, and the live version (--live) leaves the item out.
+# ---------------------------------------------------------------------------
+
+# Client quotes. Use the client's own words, with written permission. photo: a file in docs/assets/img/, or "" for an icon
+QUOTES = [
+    dict(sample=True, text="Sample quote. Here the client describes the problem they had before the project, in one or two sentences.",
+         name="Client name", role="Job title, Company", photo=""),
+    dict(sample=True, text="Sample quote. Here the client says what it was like to work with the Acclence team, from the first meeting to the launch.",
+         name="Client name", role="Job title, Company", photo=""),
+    dict(sample=True, text="Sample quote. Here the client describes what changed afterwards, with a number if they can share one.",
+         name="Client name", role="Job title, Company", photo=""),
+]
+
+# Leadership team. photo: a wide picture in docs/assets/img/, about 1600 x 700, JPG, PNG or WebP. alt: describe the picture for people who cannot see it
+LEADERSHIP = dict(sample=True, photo="leadership.webp", alt="Sample picture for the leadership team photo",
+                  people=[("Full name", "Chief Executive Officer", "Sample text. One sentence about experience and what this person is responsible for."),
+                          ("Full name", "Head of Integration", "Sample text. One sentence about experience and what this person is responsible for."),
+                          ("Full name", "Head of Client Services", "Sample text. One sentence about experience and what this person is responsible for.")])
 
 # Extra depth for each platform page: when it fits, and two questions buyers search for
 PLATFORM_MORE = {

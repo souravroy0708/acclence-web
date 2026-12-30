@@ -37,6 +37,21 @@ Preview: `python3 -m http.server 8000 -d docs`, then open http://localhost:8000.
 - Common questions: `FAQ` in the same file.
 - Company figures: `STATS`. The homepage tiles and page descriptions also mention "18 years", so search for it in `src/` if that changes.
 
+## Samples to replace
+
+The client quotes, the leadership team and the phone number are samples. They are in `src/content.py`:
+
+1. **Phone:** change `phone`, then set `phone_sample=False`.
+2. **Quotes:** in `QUOTES`, put in the text, name and role, then set `sample=False` for each one. Use real quotes with written permission.
+3. **Leadership:** copy your photo to `docs/assets/img/`, for example `leadership.jpg`. In `LEADERSHIP`, change `photo`, `alt` and `people`, then set `sample=False`. A wide photo, about 1600 x 700, fits best.
+4. Run `python3 src/build.py`. It lists what is still a sample.
+
+The preview shows samples with a "Sample" label. The live version (`--live`) leaves them out.
+
+## Page tops, comparison and homepage example
+
+All in `src/content.py`: `HEADS` (heading, text and button at the top of each main page), `PLATFORM_COMPARE` (table on the iPaaS page), `MENU_NOTES` (small text in the menu), `ORDER` and `ORDER_SYSTEMS` (the interactive order on the homepage).
+
 ## Homepage slides
 
 Text, photos and buttons are in `SLIDES` in `src/content.py`, and the time per slide is `SLIDE_SECONDS`. To add a slide, copy one entry and add two photos to `docs/assets/img/`: `name.webp` (1920 x 850) and `name-m.webp` (900 x 750).
