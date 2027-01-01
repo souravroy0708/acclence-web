@@ -167,6 +167,6 @@ A second design with the same text. Every page exists twice: `/about-us/` is the
 
 builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v3.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
-- Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`.
+- Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`. The first scene starts as a tangle, then the connection forms and the lines fall into order. The lines also give way to the mouse.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
 - To remove version 1, delete the `docs/v1_*` folders, `docs/assets/img/v1`, the four `v1` files in `docs/assets` and `src/build_v1.py`.

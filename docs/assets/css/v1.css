@@ -728,3 +728,6 @@
 .v1 :is(.after,.row-head,.links,.deeper li)>.more{display:inline-block;padding-block:4px}
 .proof1 .figure{min-width:2em;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.proof1 .figure{min-width:0}}
+/* short laptop screens: the tabs stay in view, and Pause is next to them, not behind the chat */
+.v1 .slide-pause{margin-left:0}
+@media (max-height:820px) and (min-width:1001px){.v1 .hero .slides .wrap{min-height:clamp(500px,calc(100svh - 132px),760px);padding-block:30px 108px}.v1 .hero-text .big{font-size:clamp(38px,4.3vw,58px)}.v1 .hero .actions{margin-top:26px}.v1 .slide-nav{bottom:20px}}
