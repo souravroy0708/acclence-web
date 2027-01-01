@@ -137,13 +137,24 @@ The preview in `docs/` carries a `noindex` tag on purpose, so it does not compet
 
 Do not publish `docs/` on acclence.com, because Google would remove the site from its results.
 
+## Design version 2
+
+Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in the colours of acclence.com (navy and orange), with moving openings. Version 1 and the current design are not changed by it.
+
+- **Homepage opening** (`docs/assets/js/v2-opening.js`): about 32,000 points of light (15,000 on phones) stand for a company's data. They start as six separate systems, flow together and build the Acclence "A". It is drawn live in the browser, so it follows the mouse and sends out a wave on a click. The system names are in `SYSTEMS` in `src/build_v2.py`.
+- **If a computer is too slow or has no WebGL**, the film `opening.mp4` plays there instead. Visitors who ask their device for less motion see the finished sign, without movement.
+- **Films** for the other tabs and inner pages are in `docs/assets/video/`. They were made for Acclence with `src/films/render.py` and `encode.sh`. No stock footage is used.
+- **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.
+
+To rebuild every version after a change, run `python3 src/build_v2.py`. Use this command from now on: `build.py` and `build_v1.py` alone remove the `v2_` pages.
+
 ## Design version 1 (for review, next to the current website)
 
 A second design with the same text. Every page exists twice: `/about-us/` is the current design and `/v1_about-us/` is version 1. The homepage of version 1 is `/v1_home/`. The current pages do not link to version 1.
 
-    python3 src/build_v1.py
+    python3 src/build_v2.py
 
-builds both designs. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v1.py` again. Text still lives in `src/content.py`, so one change updates both designs.
+builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v2.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
 - Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
