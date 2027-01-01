@@ -761,39 +761,66 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:4px solid var(
 .to-top:hover{background:var(--panel)}
 [data-theme=dark] .to-top{background:#33415c}
 
-/* Assistant */
+/* Assistant: a messenger window in Acclence colors. The background pattern is a small network of connected systems */
 .trap{position:absolute!important;left:-9999px}
-.ask-open{position:fixed;z-index:16;right:20px;bottom:20px;width:132px;justify-content:center;white-space:nowrap;display:flex;align-items:center;gap:10px;min-height:54px;padding:0;border:1px solid rgb(255 255 255/.35);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 24px rgb(10 18 35/.3)}
+.ask,.ask-open{--chat:#edf1f7;--them:#fff;--mine:#ffe1d0;--mine-ink:#33190c;--small:#56617a;--pattern:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22 fill=%22none%22 stroke=%22%23dbe2ed%22 stroke-width=%221.5%22%3E%3Ccircle cx=%2230%22 cy=%2234%22 r=%227%22/%3E%3Cpath d=%22M37 34h42l16 20h30%22/%3E%3Crect x=%22125%22 y=%2246%22 width=%2218%22 height=%2216%22/%3E%3Cpath d=%22M134 62v34%22/%3E%3Ccircle cx=%22134%22 cy=%22104%22 r=%228%22/%3E%3Cpath d=%22M126 104H84l-14 18H44%22/%3E%3Crect x=%2226%22 y=%22113%22 width=%2218%22 height=%2218%22/%3E%3Cpath d=%22M35 113V84%22/%3E%3Cpath d=%22M28 77h14v7H28z%22/%3E%3Cpath d=%22M134 112v30l-16 14H92%22/%3E%3Ccircle cx=%2285%22 cy=%22156%22 r=%227%22/%3E%3Cpath d=%22M143 54h37M0 54h12l12-14M78 156H36l-14 12v12M22 0v20%22/%3E%3C/svg%3E")}
+[data-theme=dark] .ask{--chat:#0e1420;--them:#232e44;--mine:#7a3312;--mine-ink:#fff;--small:#b9c3d6;--pattern:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22 fill=%22none%22 stroke=%22%231a2436%22 stroke-width=%221.5%22%3E%3Ccircle cx=%2230%22 cy=%2234%22 r=%227%22/%3E%3Cpath d=%22M37 34h42l16 20h30%22/%3E%3Crect x=%22125%22 y=%2246%22 width=%2218%22 height=%2216%22/%3E%3Cpath d=%22M134 62v34%22/%3E%3Ccircle cx=%22134%22 cy=%22104%22 r=%228%22/%3E%3Cpath d=%22M126 104H84l-14 18H44%22/%3E%3Crect x=%2226%22 y=%22113%22 width=%2218%22 height=%2218%22/%3E%3Cpath d=%22M35 113V84%22/%3E%3Cpath d=%22M28 77h14v7H28z%22/%3E%3Cpath d=%22M134 112v30l-16 14H92%22/%3E%3Ccircle cx=%2285%22 cy=%22156%22 r=%227%22/%3E%3Cpath d=%22M143 54h37M0 54h12l12-14M78 156H36l-14 12v12M22 0v20%22/%3E%3C/svg%3E")}
+.ask-open{position:fixed;z-index:16;right:20px;bottom:20px;width:132px;justify-content:center;white-space:nowrap;display:flex;align-items:center;gap:10px;min-height:54px;padding:0;border:1px solid rgb(255 255 255/.35);border-radius:27px;background:var(--navy);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 24px rgb(10 18 35/.3)}
 .ask-open:hover{background:var(--panel)}
 .ask-open .icon{width:26px;height:26px}
+.wa-open{border-radius:50%}
 .ask-open[hidden],.ask[hidden]{display:none}
-.ask{position:fixed;z-index:30;right:20px;bottom:20px;display:grid;grid-template-rows:auto 1fr auto;width:400px;height:min(640px,calc(100dvh - 40px));background:var(--bg);color:var(--text);border:1px solid var(--dash);box-shadow:0 18px 60px rgb(10 18 35/.35)}
-.ask-head{display:flex;align-items:flex-start;gap:4px;padding:16px 12px 14px 20px;background:var(--navy);color:#fff}
-.ask-head div{flex:1}
-.ask-head h2{font-size:19px;line-height:1.3;letter-spacing:0;color:#fff}
-.ask-head p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:#d5dceb}
-.ask-head button{min-height:44px;padding:0 8px;border:0;background:none;color:#fff;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+.ask{position:fixed;z-index:30;right:20px;bottom:20px;display:grid;grid-template-rows:auto 1fr auto;width:400px;height:min(660px,calc(100dvh - 40px));overflow:hidden;border-radius:18px;background:var(--chat);color:var(--ink);box-shadow:0 0 0 1px rgb(20 30 50/.14),0 22px 70px rgb(10 18 35/.38)}
+/* when it opens by itself */
+.ask.small{width:370px;height:min(480px,calc(100dvh - 40px))}
+.ask-head{position:relative;z-index:1;display:flex;align-items:center;gap:12px;padding:12px 10px 12px 16px;background:var(--navy);color:#fff;box-shadow:0 2px 10px rgb(10 18 35/.25)}
+.ask-face{flex:none;width:44px;height:44px;padding:5px;border-radius:50%;background:#fff;object-fit:contain}
+.ask-head div{flex:1;min-width:0}
+.ask-head h2{font-size:18px;line-height:1.3;letter-spacing:0;color:#fff}
+.ask-head p{margin:0;font-size:13.5px;line-height:1.4;color:#d5dceb}
+.ask-head button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer}
+.ask-head button:hover{background:rgb(255 255 255/.16)}
+.ask-head .icon{width:23px;height:23px}
 .ask :focus-visible{outline-offset:-3px}
 .ask-head :focus-visible{outline-color:#fff}
-.ask-log{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px;font-size:15.5px;line-height:1.55}
-.ask-msg{position:relative;max-width:90%;margin-bottom:12px;padding:12px 16px;background:var(--mist);color:var(--ink)}
+.ask-log{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 8px;background:var(--pattern) local;font-size:15.5px;line-height:1.5;scrollbar-width:thin}
+.ask-day{width:fit-content;margin:0 auto 14px;padding:4px 14px;border-radius:10px;background:var(--them);color:var(--small);font-size:13px;font-weight:500;line-height:1.5;box-shadow:0 1px 2px rgb(10 18 35/.14)}
+.ask-msg{position:relative;width:fit-content;max-width:88%;margin:0 0 10px 6px;padding:9px 13px 8px;border-radius:4px 14px 14px;background:var(--them);color:var(--ink);box-shadow:0 1px 2px rgb(10 18 35/.16)}
+.ask-msg.me{margin:0 6px 10px auto;border-radius:14px 4px 14px 14px;background:var(--mine);color:var(--mine-ink)}
+/* the small tail that points to the speaker */
+.ask-msg::before{content:"";position:absolute;top:0;left:-8px;width:9px;height:12px;background:inherit;clip-path:polygon(0 0,100% 0,100% 100%)}
+.ask-msg.me::before{left:auto;right:-8px;clip-path:polygon(0 0,100% 0,0 100%)}
 .ask-msg p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
-.ask-msg strong{display:block;margin-bottom:4px;font-weight:600}
-.ask-msg.me{width:fit-content;margin-left:auto;background:var(--navy);color:#fff}
-.ask-links{margin-top:8px}
-.ask-links a{display:inline-block;padding:6px 0;color:var(--ember);font-weight:600}
-.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.ask-chips button{min-height:44px;padding:8px 14px;border:1.5px solid var(--dash);background:var(--bg);color:var(--ink);font-size:14.5px;font-weight:500;line-height:1.35;text-align:left;cursor:pointer}
-.ask-chips button:hover{border-color:var(--orange)}
-.ask-bar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--rule)}
+.ask-msg p::after{content:"";display:table;clear:both}
+.ask-msg strong{display:block;margin-bottom:3px;color:var(--ember);font-weight:600}
+.ask-msg time{float:right;margin:7px 0 0 14px;font-size:12px;line-height:1.3;color:var(--small)}
+.ask-msg.me time{color:inherit}
+/* links are full-width rows under the message */
+.ask-links{margin:8px -13px -8px}
+.ask-links a{display:flex;justify-content:center;align-items:center;min-height:44px;padding:8px 14px;border-top:1px solid var(--rule);color:var(--ember);font-weight:600;line-height:1.35;text-align:center;text-decoration:none}
+.ask-links a:hover{text-decoration:underline;text-underline-offset:.25em}
+.ask-links li:last-child a{border-radius:0 0 14px 14px}
+.ask-links .wa{color:#0b7a4b}
+[data-theme=dark] .ask-links .wa{color:#6fdca6}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px 6px}
+.ask-chips button{min-height:44px;padding:8px 17px;border:1.5px solid var(--ember);border-radius:22px;background:var(--them);color:var(--ember);font-size:14.5px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
+.ask-chips button:hover{border-color:var(--panel);background:var(--panel);color:#fff}
+.ask-typing{display:flex;gap:5px;padding:15px 16px}
+.ask-typing i{width:8px;height:8px;border-radius:50%;background:var(--small)}
+.ask-bar{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--chat)}
 .ask-bar label{flex:1}
-.ask-bar input{width:100%;margin:0;font-size:16px}
-.ask-bar .btn{padding-inline:20px}
-.ask-form{display:grid;gap:12px;margin:0 0 16px;padding:16px;border:1px solid var(--rule)}
+.ask-bar input{width:100%;height:48px;margin:0;padding:0 20px;border:1px solid var(--dash);border-radius:24px;background:var(--them);color:var(--ink);font-size:16px}
+.ask-bar input::placeholder{color:var(--small)}
+.ask-send{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--panel);color:#fff;cursor:pointer}
+.ask-send:hover{background:var(--navy)}
+.ask-send .icon{width:24px;height:24px;margin-left:-2px}
+.ask-bar .ask-send:focus-visible{outline-offset:2px}
+.ask-form{display:grid;gap:12px;margin:0 6px 14px;padding:16px;border-radius:14px;background:var(--them);box-shadow:0 1px 2px rgb(10 18 35/.16)}
 .ask-form label{font-size:14.5px}
-.ask-form input,.ask-form textarea{width:100%;font-size:16px}
+.ask-form input,.ask-form textarea{width:100%;border-radius:10px;font-size:16px}
+.ask-form .btn{border-radius:24px}
 .ask-form .status{margin:0}
-[data-theme=dark] .ask-open:not(:hover),[data-theme=dark] .ask-head,[data-theme=dark] .ask-msg.me{background:#33415c}
+[data-theme=dark] .ask-open:not(:hover),[data-theme=dark] .ask-head{background:#33415c}
 
 /* Client quotes, leadership team and phone. "Sample" marks text that still has to be replaced */
 .sample{display:inline-block;padding:2px 9px;border:1.5px dashed currentColor;font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap}
@@ -1037,6 +1064,7 @@ footer a.tel{text-decoration:none}
 }
 @media (max-width:1000px){
   #nav .sub small{display:none}
+  .top-hq{display:none}
   .sub.wide{display:none;left:0;min-width:0}
   .band h1,.band-text{max-width:min(31em,58%)}
   .quotes ul{gap:28px}
@@ -1096,7 +1124,10 @@ footer a.tel{text-decoration:none}
   .versus tr{grid-template-columns:1fr;gap:12px}
   .plat-row .wrap,.overview ul,.means ul,.one-case .wrap,.quotes ul,.quotes ul.n2{grid-template-columns:1fr}
   .top-tel{display:none}
-  .ask{inset:auto 0 0 0;width:auto;height:min(600px,88dvh);border-width:1px 0 0}
+  .ask{inset:auto 0 0 0;width:auto;height:min(660px,90dvh);border-radius:18px 18px 0 0}
+  .ask.small{width:auto;height:min(360px,46dvh)}
+  .ask.small .ask-head{padding-block:7px}
+  .ask.small .ask-day{display:none}
   .ask-open{right:14px;bottom:14px;width:118px;min-height:50px}
   .wa-open{right:140px;bottom:14px;width:50px;height:50px}
   .to-top{right:14px;bottom:76px}
@@ -1240,8 +1271,15 @@ footer a.tel{text-decoration:none}
     .read-line{display:block;position:fixed;z-index:21;top:0;left:0;right:0;height:4px;background:var(--orange);transform-origin:0 50%;animation:fill linear both;animation-timeline:scroll()}
   }
 
-  .ask{animation:appear .25s var(--ease-in)}
-  .ask-msg{animation:appear .25s var(--ease-in)}
+  .ask{transform-origin:100% 100%;animation:chat-open .32s var(--ease-in)}
+  .ask-msg:not(.old){transform-origin:0 0;animation:bubble .24s var(--ease-in)}
+  .ask-msg.me{transform-origin:100% 0}
+  .ask-chips button{animation:bubble .24s var(--ease-in) calc(var(--i)*60ms + 120ms) backwards}
+  .ask-typing i{animation:typing 1.1s ease-in-out infinite}
+  .ask-typing i:nth-child(2){animation-delay:.15s}
+  .ask-typing i:nth-child(3){animation-delay:.3s}
+  .ask-send,.ask-chips button,.ask-head button{transition:background-color .15s,color .15s,transform .15s}
+  .ask-send:active{transform:scale(.92)}
 
   /* Services: the line is drawn, then each icon sketches itself */
   .motion .line::before,.motion .process li::after{transition:clip-path .9s var(--ease)}
@@ -1315,6 +1353,9 @@ footer a.tel{text-decoration:none}
 @keyframes flowline{0%{stroke-dashoffset:.08;opacity:1}90%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
 @keyframes wire{from{transform:scaleX(0)}}
 @keyframes wire-down{from{transform:scaleY(0)}}
+@keyframes chat-open{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@keyframes bubble{from{opacity:0;transform:translateY(8px) scale(.92)}}
+@keyframes typing{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
 @keyframes rise{from{transform:translateY(135%)}}
 @keyframes fill{from{transform:scaleX(0)}to{transform:none}}
 @keyframes settle{from{transform:scale(1.06)}}

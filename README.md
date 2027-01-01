@@ -78,7 +78,11 @@ Without a key, the visitor's own email app opens with the message filled in. To 
 
 ## Assistant
 
-"Ask us" answers from the website's own content. It is not connected to an AI service. Its answers are collected from `src/content.py`, `src/insights.py` and the extra questions in `EXTRA` in `src/assistant.py`. When it does not know an answer, it offers to send the question to the team. The conversation stays in the visitor's browser until the tab is closed, unless they send a message.
+"Ask us" opens by itself 1.5 seconds after the page has loaded, in a small window. It stays minimized for the rest of the visit once someone minimizes it. On a phone it opens only on the first page. It never opens by itself on the contact page, so it does not cover the form. To change this, see the end of `docs/assets/js/assistant.js`.
+
+It is not connected to an AI service. It searches the website's own content: pages, platforms, projects and guides, plus `EXTRA` (questions about the company) and `TERMS` (explanations such as "What is iPaaS?") in `src/assistant.py`. It understands typing mistakes, other words for the same thing, and follow-up questions such as "does it need coding?". When it has no good answer, it says so and offers a message to the team, WhatsApp and the contact page.
+
+To teach it a new answer, add a line to `EXTRA` and run `python3 src/build.py`. The conversation stays in the visitor's browser until the tab is closed, unless they send a message.
 
 ## Insights and interactive parts
 
