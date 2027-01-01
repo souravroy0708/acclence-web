@@ -136,3 +136,15 @@ The preview in `docs/` carries a `noindex` tag on purpose, so it does not compet
 4. Open `https://acclence.com/about-us.php`. It should move to `/about-us/`. The rules in `.htaccess` need an Apache server; on another server, set up the same redirects there.
 
 Do not publish `docs/` on acclence.com, because Google would remove the site from its results.
+
+## Design version 1 (for review, next to the current website)
+
+A second design with the same text. Every page exists twice: `/about-us/` is the current design and `/v1_about-us/` is version 1. The homepage of version 1 is `/v1_home/`. The current pages do not link to version 1.
+
+    python3 src/build_v1.py
+
+builds both designs. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v1.py` again. Text still lives in `src/content.py`, so one change updates both designs.
+
+- Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`.
+- Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
+- To remove version 1, delete the `docs/v1_*` folders, `docs/assets/img/v1`, the four `v1` files in `docs/assets` and `src/build_v1.py`.
