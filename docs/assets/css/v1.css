@@ -731,3 +731,58 @@
 /* short laptop screens: the tabs stay in view, and Pause is next to them, not behind the chat */
 .v1 .slide-pause{margin-left:0}
 @media (max-height:820px) and (min-width:1001px){.v1 .hero .slides .wrap{min-height:clamp(500px,calc(100svh - 132px),760px);padding-block:30px 108px}.v1 .hero-text .big{font-size:clamp(38px,4.3vw,58px)}.v1 .hero .actions{margin-top:26px}.v1 .slide-nav{bottom:20px}}
+
+/* ---------- one line runs through the page (v1.js) ---------- */
+.v1 .thread{transform:none;stroke-width:initial;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none}
+.thread path{stroke-width:2.5;stroke-linecap:round}
+.thread .track{stroke:#3a6be0;opacity:.16;stroke-width:1.5}
+.thread .head{fill:#fff;stroke:#e9692c;stroke-width:3}
+.thread .halo{fill:#ff8a4c;opacity:.3}
+.steps1 .wrap{position:relative}
+.stats.arcs{position:relative}
+.has-js.v1 .arcs>.wrap svg{display:none}
+.has-js.v1 .steps1 .wrap:has(.thread):not(.no-thread) li::after{display:none!important}
+.no-thread .thread{display:none}
+.steps1 .thread{z-index:0}
+.steps1 .num{position:relative;z-index:1}
+/* headings rise out of a line */
+.on-line{position:relative}
+.on-line::after{content:"";position:absolute;left:0;bottom:-.02em;width:min(100%,9em);height:2px;border-radius:2px;background:linear-gradient(90deg,#3a6be0,#e9692c 60%,#ff9a4d);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+.state .on-line::after{left:50%;margin-left:-4.5em}
+/* outlines of cards */
+.trace{position:absolute;z-index:2;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:#ff8a4c;stroke-width:2;stroke-linecap:round;opacity:0}
+.trace rect{x:1px;y:1px;width:calc(100% - 2px);height:calc(100% - 2px);stroke-dasharray:1;stroke-dashoffset:1}
+.trace{display:block}
+/* the subject of a page in one stroke */
+.line-icon{display:none}
+.has-js .top:has(.line-icon) .band-art{display:none}
+.has-js .line-icon{display:block;position:absolute;left:calc(24% + 76%*.6);top:50%;width:clamp(190px,18vw,262px);aspect-ratio:1;transform:translate(-50%,-50%);overflow:visible;fill:none;stroke:#fff;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px rgb(120 160 255/.85)) drop-shadow(0 0 30px rgb(80 125 255/.6))}
+.line-icon .run{stroke:#ff9a5c;stroke-width:1.35;stroke-dasharray:.1 .9;opacity:0}
+@media (max-width:700px){.has-js .line-icon{left:50%;top:146px;width:122px}.top:has(.line-icon) .wrap h1{margin-top:190px!important}.top:has(.line-icon) .threads{height:300px!important}}
+@media (prefers-reduced-motion:no-preference){
+  .line-icon>*:not(.run){stroke-dasharray:1;stroke-dashoffset:1}
+  .line-icon.draw>*:not(.run){stroke-dashoffset:0;transition:stroke-dashoffset 1.7s cubic-bezier(.5,.05,.2,1) calc(.5s + var(--n)*.28s)}
+  .line-icon.draw .run{animation:run 2.6s linear calc(2.1s + var(--n)*.12s) 3}
+  .motion .on-line .hw>span{transition:transform .75s cubic-bezier(.2,.8,.2,1) calc(.22s + var(--n)*22ms)}
+  .motion h2.on-line:not(.seen)>.hw>span{transform:translateY(120%);transition:none}
+  .motion .on-line.seen::after{animation:underline 1.25s cubic-bezier(.6,0,.2,1) both}
+  .motion .deck>*{transition:transform .8s var(--ease-in) calc(var(--n,0)*85ms)}
+  .motion .deck:not(.seen)>*{transform:translateY(34px)}
+  .drawn>.trace{animation:outline-fade 1.9s linear calc(var(--n,0)*85ms) both}
+  .drawn>.trace rect{animation:outline 1.35s cubic-bezier(.5,0,.2,1) calc(var(--n,0)*85ms) both}
+  a:hover>.trace,li:hover>.trace,.why1-photo:hover>.trace{animation:none;opacity:1}
+  a:hover>.trace rect,li:hover>.trace rect,.why1-photo:hover>.trace rect{animation:outline2 .8s cubic-bezier(.4,0,.2,1) both}
+  .reached .num{animation:reached .6s cubic-bezier(.3,1.6,.5,1)}
+  .arcs .reached dd{animation:reached .6s cubic-bezier(.3,1.5,.5,1)}
+  .v1 .steps1 .num{transition:background-color .35s}
+}
+.v1 .steps1 .wrap:not(.no-thread) .reached .num{background:var(--ember,#c2410c)}
+@keyframes run{0%{stroke-dashoffset:1;opacity:0}12%{opacity:1}88%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes underline{0%{transform:scaleX(0);transform-origin:0 50%}48%{transform:scaleX(1);transform-origin:0 50%}49%{transform-origin:100% 50%}100%{transform:scaleX(0);transform-origin:100% 50%}}
+@keyframes outline{to{stroke-dashoffset:0}}
+@keyframes outline2{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes outline-fade{0%{opacity:0}8%,66%{opacity:1}100%{opacity:0}}
+@keyframes reached{40%{scale:1.16}}
+@media print{.thread,.trace{display:none!important}}
+.v1[data-theme=dark] .steps1 .reached .num{background:#ff9a5c;color:#101828}
+@media (min-width:701px) and (max-width:1000px){.v1 .xhero .orbit{right:-34px;width:330px}.v1 .xhero .orbit .chip{padding:6px 9px;min-height:36px;font-size:13px}.v1 .xhero .orbit .chip img{max-width:74px;max-height:22px}.v1 .xhero .hero-text{max-width:54%}}

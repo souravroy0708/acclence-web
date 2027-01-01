@@ -143,6 +143,7 @@ Open `/v3_home/`. Same 27 pages and the same text as version 2, with a film open
 
 - Opening film: `docs/assets/video/v3-opening.mp4` (`v3-opening-s.mp4` on phones), made with `src/films/render_v3.py`. The films of the other tabs are shared with version 2. They were made for Acclence. No stock footage and nothing from another company's website.
 - Words and their timing: `WORDS` in `src/build_v3.py`. Headlines: `SLIDES` in `src/content.py` and `SECOND_TITLE` in `src/build_v2.py`.
+- **Motion idea: film.** Below the opening, headings rush in with the same streak as the words in the film, figures roll like a counter, cards cut in from the right, photos open like a curtain, and a film runs quietly behind the dark sections. Every service page has its own film (`TOP_FILM` in `src/build_v3.py`; `stream`, `bridge` and `burst` are parts of the opening film).
 - Look: `docs/assets/css/v3.css`. Motion: `docs/assets/js/v3.js`.
 - Version 3 uses the styles and films of version 2. Keep `v2.css`, `docs/assets/video/` and `docs/assets/img/v2/` if you remove version 2.
 
@@ -152,9 +153,9 @@ Open `/v3_home/`. Same 27 pages and the same text as version 2, with a film open
 
 Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in the colours of acclence.com (navy and orange), with moving openings. Version 1 and the current design are not changed by it.
 
-- **Homepage opening** (`docs/assets/js/v2-opening.js`): about 42,000 points of light (18,000 on phones) stand for a company's data. They start as six separate systems, flow together and build the Acclence "A". It is drawn live in the browser, so it follows the mouse and sends out a wave on a click. When the sign is complete, light runs out to the systems, and each one answers in turn. The system names are in `SYSTEMS` in `src/build_v2.py`.
-- **If a computer is too slow or has no WebGL**, the film `opening.mp4` plays there instead. Visitors who ask their device for less motion see the finished sign, without movement.
-- **Films** for the other tabs and inner pages are in `docs/assets/video/`. They were made for Acclence with `src/films/render.py` and `encode.sh`. No stock footage is used.
+- **Motion idea: points of light.** About 42,000 points (18,000 on phones) stand for a company's data. They begin as six separate systems and build the Acclence "A". Then the same points flow into a new picture for every tab: server racks with a scan (Monitoring), a document that fills three systems (Results), the sign joined to nine platforms (Platforms) and an open book (Insights). Other pages show the subject of the page. All of it is drawn live by `docs/assets/js/v2-points.js`, so it reacts to the mouse.
+- **Below the opening** the points form the circles around the figures, and the pictures on the cards come together from points (`docs/assets/js/v2.js`).
+- **If a computer is too slow or has no WebGL**, films play instead. Visitors who ask their device for less motion see finished pictures without movement.
 - **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.
 
 To rebuild, run `python3 src/build_v3.py` (see version 3).
@@ -167,6 +168,6 @@ A second design with the same text. Every page exists twice: `/about-us/` is the
 
 builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v3.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
-- Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`. The first scene starts as a tangle, then the connection forms and the lines fall into order. The lines also give way to the mouse.
+- Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`. The first scene starts as a tangle, then the connection forms and the lines fall into order. The lines also give way to the mouse. **Motion idea: one line.** The same line draws the circles around the figures, joins the four steps, draws the outlines of the cards and the headings, and draws the subject of every service page in one stroke.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
 - To remove version 1, delete the `docs/v1_*` folders, `docs/assets/img/v1`, the four `v1` files in `docs/assets` and `src/build_v1.py`.

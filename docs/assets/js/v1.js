@@ -30,10 +30,21 @@
       const x = Math.cos(a) * r, y = Math.sin(a) * r * .5, q = -.3;
       return [v.x + x * Math.cos(q) - y * Math.sin(q), v.y + x * Math.sin(q) + y * Math.cos(q)];
     },
-    // one calm surface
-    wave(l, t, s, v) {
-      const z = l.p ** 1.5;
-      return [(.5 + (t * 1.5 - .75) * (.75 + .6 * z)) * v.w, (.3 + .66 * z + (.03 + .1 * z) * Math.sin(t * 7 + l.p * 5 + s * .45) * Math.cos(t * 3 - s * .2 + l.p * 3)) * v.h];
+    // loose lines are woven into one strong braid
+    braid(l, t, s, v) {
+      const k = l.i % 3, q = Math.floor(l.i / 3) / Math.max(1, Math.floor((v.n - 1) / 3)) - .5, a = t * 12.5 - s * .5 + k * 2.0944, open = smooth((t - .06 - .1 * l.a) / .4);
+      const loose = .08 + .84 * l.p + .05 * Math.sin(t * 8 + l.b * 6 + s * .35), tight = .5 + .15 * Math.sin(a) + q * (.085 + .035 * Math.cos(a));
+      return [t * v.w, (loose + (tight - loose) * open) * v.h];
+    },
+    // one trunk divides into eight branches, one for each industry
+    branch(l, t, s, v) {
+      const k = l.i % 8, q = Math.floor(l.i / 8) / Math.max(1, Math.floor((v.n - 1) / 8)) - .5, out = smooth((t - .2 - .035 * Math.abs(k - 3.5)) / .46);
+      return [t * v.w, (.5 + (l.p - .5) * .07 * (1 - out) + ((k - 3.5) / 3.5 * .40 + q * .035) * out + .012 * Math.sin(t * 9 + k * 1.3 + s * .7) * out + .02 * Math.sin(t * 6 + s * .4)) * v.h];
+    },
+    // the lines open around the subject of the page and close again behind it
+    pass(l, t, s, v) {
+      const y = .06 + .88 * l.p + .016 * Math.sin(t * 7 + l.b * 6 + s * .5), side = y < .5 ? -1 : 1, d = Math.abs(y - .5), open = bump(t - (v.narrow ? .5 : .6), v.narrow ? .26 : .17);
+      return [t * v.w, (y + side * open * .30 * Math.exp(-d * 4.2)) * v.h];
     },
   };
   const seeded = n => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
@@ -61,7 +72,7 @@
       canvas.width = Math.round(b.width * d); canvas.height = Math.round(b.height * d);
       small.width = Math.max(1, Math.round(b.width / 5)); small.height = Math.max(1, Math.round(b.height / 5));
       const w = b.width, h = b.height;
-      v = { w, h, d, m: Math.min(h * 1.02, w * .56), x: w * (phone ? .5 : .52), y: h * .5, order: 1, check: (l, s) => (s * .13 + .34 * (1 - l.p)) % GAP - .2 };
+      v = { w, h, d, n: N, narrow: phone, m: Math.min(h * 1.02, w * .56), x: w * (phone ? .5 : .52), y: h * .5, order: 1, check: (l, s) => (s * .13 + .34 * (1 - l.p)) % GAP - .2 };
     };
     // right of the connection the lines turn orange when order arrives
     const ink = warmth => {
@@ -98,7 +109,7 @@
       if (seen > 0) (scan ? [...lines, ...lines] : lines).forEach((l, n) => {
         const u = scan ? v.check(l, clock) + (n < N ? 0 : GAP) : (l.off + clock * l.speed) % 1;
         if (scan && (l.i % 5 || u < 0 || u > 1)) return;
-        const fade = seen * (scan ? 1 : Math.min(1, u * 9, (1 - u) * 9)), long = to === 'rings' ? .035 : .055, hot = to === 'tangle' || to === 'rise' ? u > .47 && v.order > .5 : l.i % 2;
+        const fade = seen * (scan ? 1 : Math.min(1, u * 9, (1 - u) * 9)), long = to === 'rings' ? .035 : .055, hot = to === 'tangle' || to === 'rise' || to === 'braid' || to === 'branch' ? u > .47 && v.order > .5 : l.i % 2;
         g.strokeStyle = hot ? '#ffa36b' : '#a9c4ff';
         let q = at(l, u);
         const head = q;
@@ -234,6 +245,7 @@
     h.replaceChildren(...parts.flatMap((w, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.className = 'hw'; n.textContent = w; n.style.setProperty('--n', i); o.append(n); return i ? [' ', o] : [o]; }));
   });
   seen([...decks, ...$$('.arcs, .map')], '-8%');
+  heads.forEach(h => h.classList.add('on-line'));
   seen(heads, '-6%');
   // one sentence on the homepage lights up word by word with the scroll
   const say = $('.light-up');
@@ -244,34 +256,98 @@
     addEventListener('scroll', lit, { passive: true }); lit();
   }
 
-  // ---- Small network on dark sections: free points link up when they pass each other, and with the pointer.
-  // It moves for a few seconds when the section appears, and again when someone moves the mouse there
+  // ---- Lines on dark sections: a tangle that falls into order while the visitor scrolls through the section ----
   $$('.net').forEach(c => {
-    const g = c.getContext('2d'), host = c.parentElement, R = seeded(97 + c.parentElement.className.length);
-    let w, h, pts = [], raf = 0, last = 0, left = 7, on = false, mx = -999, my = -999;
-    const fit = () => {
-      const b = host.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5); w = b.width; h = b.height;
-      c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
-      const n = Math.min(90, Math.round(w * h / 15000));
-      pts = Array.from({ length: n }, () => ({ x: R() * w, y: R() * h, a: R() * 6.28, v: 9 + R() * 20, r: 1 + R() * 1.5, o: R() > .8 }));
-      draw();
-    };
-    const link = (x1, y1, x2, y2, far, color) => { const q = Math.hypot(x1 - x2, y1 - y2); if (q > far) return; g.globalAlpha = (1 - q / far) * .62; g.strokeStyle = color; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    const g = c.getContext('2d'), host = c.parentElement, R = seeded(97 + host.className.length), N = 15;
+    const ls = Array.from({ length: N }, (_, i) => ({ p: i / (N - 1), a: R(), b: R(), c: R(), v: .05 + R() * .05 }));
+    let w, h, raf = 0, last = 0, left = 7, on = false, order = calm.matches ? 1 : 0, clock = 0;
+    const fit = () => { const b = host.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5); w = b.width; h = b.height; c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); };
+    const aim = () => { const b = host.getBoundingClientRect(); return smooth((innerHeight * .8 - b.top) / (innerHeight * .25 + Math.min(h, innerHeight) * .55)); };
+    const at = (l, t) => { const mess = .5 + .44 * Math.sin(t * (4 + 7 * l.a) + l.b * 6.3 + clock * (.1 + .12 * l.c)), k = smooth(order * 1.5 - t * .5), calmLine = .07 + .86 * l.p + .006 * Math.sin(t * 9 + clock * .6 + l.b * 6); return [t * w, (mess + (calmLine - mess) * k) * h]; };
     const draw = () => {
-      g.clearRect(0, 0, w, h); g.lineWidth = 1;
-      pts.forEach((p, i) => { for (let j = i + 1; j < pts.length; j++) link(p.x, p.y, pts[j].x, pts[j].y, 128, '#86a9f5'); link(p.x, p.y, mx, my, 190, '#ff9a63'); });
-      pts.forEach(p => { g.globalAlpha = p.o ? .95 : .55; g.fillStyle = p.o ? '#ff9a63' : '#b9cdfa'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); });
+      g.clearRect(0, 0, w, h); g.lineWidth = 1.1;
+      const ink = g.createLinearGradient(0, 0, w, 0); ink.addColorStop(0, `rgba(255,${Math.round(154 - 10 * order)},99,${(.1 + .5 * order).toFixed(2)})`); ink.addColorStop(Math.max(.05, Math.min(.95, order)), 'rgba(150,180,255,.42)'); ink.addColorStop(1, 'rgba(120,158,255,.3)'); g.strokeStyle = ink;
+      ls.forEach(l => { g.globalAlpha = .55 + .45 * l.a; g.beginPath(); let o = at(l, 0); g.moveTo(...o); for (let j = 1; j <= 44; j++) { const q = at(l, j / 44); g.quadraticCurveTo(o[0], o[1], (o[0] + q[0]) / 2, (o[1] + q[1]) / 2); o = q; } g.stroke(); });
+      ls.forEach(l => { const u = (l.b + clock * l.v) % 1, q = at(l, u), e = Math.min(1, u * 9, (1 - u) * 9); g.fillStyle = u < order ? '#ffb27d' : '#b9cdfa'; g.globalAlpha = e * .22; g.beginPath(); g.arc(q[0], q[1], 6, 0, 7); g.fill(); g.globalAlpha = e; g.beginPath(); g.arc(q[0], q[1], 1.9, 0, 7); g.fill(); });
     };
     const tick = t => {
-      const dt = Math.min(.05, (t - last) / 1000 || 0), k = smooth(left / 2); last = t; left -= dt;
-      pts.forEach(p => { p.x = (p.x + Math.cos(p.a) * p.v * dt * k + w) % w; p.y = (p.y + Math.sin(p.a) * p.v * dt * k + h) % h; });
-      draw(); raf = on && left > 0 && !calm.matches ? requestAnimationFrame(tick) : 0;
+      const dt = Math.min(.05, Math.max(0, (t - last) / 1000 || 0)); last = t; left -= dt; clock += dt * smooth(left / 2); order += (aim() - order) * (1 - Math.exp(-dt * 3.2));
+      draw(); raf = on && (left > 0 || Math.abs(aim() - order) > .004) && !calm.matches ? requestAnimationFrame(tick) : 0;
     };
-    const wake = () => { if (!raf && on && !calm.matches && left > 0) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const wake = () => { if (!raf && on && !calm.matches) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     new ResizeObserver(fit).observe(host);
-    new IntersectionObserver(([en]) => { on = en.isIntersecting; wake(); }).observe(host);
-    host.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse') return; const b = host.getBoundingClientRect(); mx = ev.clientX - b.left; my = ev.clientY - b.top; left = Math.max(left, 4); wake(); });
-    host.addEventListener('pointerleave', () => { mx = my = -999; });
+    new IntersectionObserver(([en]) => { on = en.isIntersecting; if (on) left = Math.max(left, 3); wake(); }).observe(host);
+    addEventListener('scroll', wake, { passive: true });
+    host.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') { left = Math.max(left, 4); wake(); } });
+  });
+
+  // ---- One line runs through the page. It draws the circles around the figures and joins the steps of a project ----
+  const NS = 'http://www.w3.org/2000/svg', make = (n, a = {}) => { const x = document.createElementNS(NS, n); Object.entries(a).forEach(([k, v]) => x.setAttribute(k, v)); return x; };
+  // place of an element inside another, not counting movement that is still going on
+  const inside = (n, host) => { let x = n.offsetWidth / 2, y = n.offsetHeight / 2, m = n; while (m && m !== host) { x += m.offsetLeft; y += m.offsetTop; m = m.offsetParent; } if (!m) { x -= host.offsetLeft; y -= host.offsetTop; } return { x, y, w: n.offsetWidth }; };
+  let threads1 = 0;
+  const thread = (host, route, marks) => {
+    const svg = make('svg', { class: 'thread', 'aria-hidden': 'true' }), id = `thread${++threads1}`, fade = make('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, y2: 0 }), track = make('path', { class: 'track' }), line = make('path', { class: 'line', stroke: `url(#${id})` }), halo = make('circle', { class: 'halo', r: 11 }), head = make('circle', { class: 'head', r: 4.5 });
+    fade.append(make('stop', { offset: 0, 'stop-color': '#3a6be0' }), make('stop', { offset: .55, 'stop-color': '#e9692c' }), make('stop', { offset: 1, 'stop-color': '#ff9a4d' }));
+    const defs = make('defs'); defs.append(fade); svg.append(defs, track, line, halo, head); host.append(svg);
+    let length = 0, k = 0, last = 0, raf = 0, on = false, stops = [];
+    const put = () => {
+      line.style.strokeDashoffset = length * (1 - k); const q = track.getPointAtLength(length * k), busy = k > .002 && k < .998;
+      [halo, head].forEach(x => { x.setAttribute('cx', q.x); x.setAttribute('cy', q.y); x.style.opacity = busy ? '' : 0; });
+      marks.forEach((m, i) => m.classList.toggle('reached', k >= stops[i]));
+    };
+    const fit = () => {
+      const r = route(host.getBoundingClientRect()); host.classList.toggle('no-thread', !r); if (!r) return;
+      fade.setAttribute('x2', host.offsetWidth); [track, line].forEach(x => x.setAttribute('d', r.d)); length = track.getTotalLength(); line.style.strokeDasharray = length; stops = r.stops; put();
+    };
+    const aim = () => { const b = host.getBoundingClientRect(); return Math.min(1, Math.max(0, (innerHeight * .88 - b.top) / (b.height * .72))); };
+    const tick = t => {
+      const dt = Math.min(.05, Math.max(0, (t - last) / 1000 || 0)), to = Math.max(k, aim()); last = t;
+      k = Math.min(to, k + Math.min(dt * .46, Math.max(dt * .05, (to - k) * dt * 2.6))); put();   // follows the scroll, but never faster than the eye
+      raf = on && k < to ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => { if (!raf && on && k < 1) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    if (calm.matches) k = 1;
+    fit(); new ResizeObserver(fit).observe(host); document.fonts?.ready.then(fit);
+    if (calm.matches) return;
+    new IntersectionObserver(([en]) => { on = en.isIntersecting; wake(); }).observe(host); addEventListener('scroll', wake, { passive: true });
+  };
+  const arcs = $('.stats.arcs');
+  if (arcs) thread(arcs, b => {
+    const rings = $$('dl > div', arcs).map(n => { const q = inside(n, arcs); return { x: q.x, y: q.y, R: q.w * .47 }; }), rows = [];
+    rings.forEach(q => { const row = rows.find(x => Math.abs(x[0].y - q.y) < 40); if (row) row.push(q); else rows.push([q]); });
+    const probe = make('path'); let d = '', x = 0, first = true; const stops = [];
+    rows.forEach((row, n) => {
+      const back = n % 2, list = back ? [...row].reverse() : row, y = row[0].y + row[0].R, sweep = back ? 1 : 0;
+      d += first ? `M-20 ${y}` : `C${x} ${y - 90} ${x} ${y} ${x - 46} ${y}`; first = false;
+      let from = n ? x - 46 : -20;
+      list.forEach(q => { const mid = (from + q.x) / 2; d += `C${mid} ${y + 9} ${mid} ${y} ${q.x} ${y}A${q.R} ${q.R} 0 0 ${sweep} ${q.x} ${q.y - q.R}A${q.R} ${q.R} 0 0 ${sweep} ${q.x} ${y}`; probe.setAttribute('d', d); stops[rings.indexOf(q)] = probe.getTotalLength(); from = q.x; });
+      const end = back ? -20 : b.width + 20; if (n === rows.length - 1) d += `C${(from + end) / 2} ${y} ${(from + end) / 2} ${y - 9} ${end} ${y - 4}`; else { x = b.width - 14; d += `C${(from + x) / 2} ${y} ${x - 6} ${y - 6} ${x} ${y + 40}L${x} ${rows[n + 1][0].y + rows[n + 1][0].R - 60}`; x = b.width - 14; }
+    });
+    probe.setAttribute('d', d); const all = probe.getTotalLength(); return { d, stops: stops.map(q => q / all) };
+  }, $$('dl > div', arcs));
+  const steps = $('.steps1 .wrap');
+  if (steps) thread(steps, b => {
+    const c = $$('.num', steps).map(n => { const q = inside(n, steps); return [q.x, q.y]; }), flat = c.every(q => Math.abs(q[1] - c[0][1]) < 6), tall = c.every(q => Math.abs(q[0] - c[0][0]) < 6);
+    if (!flat && !tall) return null;
+    const end = flat ? [steps.parentElement.offsetWidth - b.left + 20, c[0][1]] : [c[0][0], c.at(-1)[1]], start = flat ? [-b.left - 20, c[0][1]] : c[0], all = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
+    return { d: `M${start}L${end}`, stops: c.map(q => Math.min(.99, Math.hypot(q[0] - start[0], q[1] - start[1]) / all)) };
+  }, $$('.steps1 li', steps));
+
+  // ---- The outline of a card is drawn when it appears, and again under the mouse ----
+  if (!calm.matches) {
+    const io = new IntersectionObserver(list => list.forEach(en => { if (en.isIntersecting) { en.target.classList.add('drawn'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -10% 0px' });
+    $$('.tiles a, .logo-tiles a, .cards > li, .steps1 li, .cardrow li a, .why1 li, .why1-photo, .guides1 a, .eco li').forEach(n => {
+      if (getComputedStyle(n).position === 'static') n.style.position = 'relative';
+      const svg = make('svg', { class: 'trace', 'aria-hidden': 'true' }), q = make('rect', { pathLength: 1, rx: Math.max(0, parseFloat(getComputedStyle(n).borderTopLeftRadius) - 1) || 2 }); svg.append(q); n.append(svg); io.observe(n);
+    });
+  }
+
+  // ---- The subject of a service page, drawn in one stroke of light ----
+  $$('.line-icon').forEach(svg => {
+    const parts = [...svg.children], light = [];
+    parts.forEach((n, i) => { n.setAttribute('pathLength', 1); n.style.setProperty('--n', i); const c = n.cloneNode(); c.classList.add('run'); light.push(c); });
+    svg.append(...light); requestAnimationFrame(() => svg.classList.add('draw'));
   });
 
   // Logo wall: pause button

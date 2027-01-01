@@ -7,6 +7,7 @@ Builds the current pages and version 1 first (build.py and build_v1.py, unchange
 Text stays in content.py, insights.py, diagrams.py and originals.py, so all designs always say the same.
 Styles: docs/assets/css/v2.css (on top of style.css). Script: docs/assets/js/v2.js (after main.js). Films: docs/assets/video/.
 """
+import json
 import re
 import sys
 from datetime import date
@@ -114,6 +115,7 @@ def page(slug, body, section=None):
     wa = whatsapp(slug)
     tel = f'<span class="top-tel">{icon("phone")}{b.phone()}</span>' if b.SHOW_PHONE else ""
     name = "v2_home" if slug == "index" else "v2_" + slug
+    dots = POINTS if 'class="live"' in body or 'class="top-points"' in body else ""
     foot = (f'<div><h2>Services</h2>{links([(s["name"], s["slug"] + ".html") for s in SERVICES] + [("Workflow automation", "workato.html")])}</div>'
             f'<div><h2>iPaaS solutions</h2>{links([(p["name"], p["slug"] + ".html") for p in PLATFORMS])}</div>'
             f'<div><h2>Industries</h2>{links([(n, f"industries.html#{b.anchor(n)}") for n, *_ in INDUSTRIES])}</div>'
@@ -167,7 +169,7 @@ def page(slug, body, section=None):
 {f'<aside aria-label="WhatsApp"><a class="wa-open" href="{e(wa)}"{b.NEW}>{icon("whatsapp")}<span class="sr">Chat with us on WhatsApp</span></a></aside>' if wa else ""}
 <a class="to-top" href="#top" hidden>{icon("up")}<span class="sr">Back to top</span></a>
 <script src="assets/js/main.js" defer></script>
-{OPENING if slug == "index" else ""}<script src="assets/js/v2.js" defer></script>
+{dots}<script src="assets/js/v2.js" defer></script>
 <script src="assets/js/v2-assistant.js" defer></script>
 </body>
 </html>
@@ -178,9 +180,23 @@ def page(slug, body, section=None):
     made.append(name)
 
 
-# The live opening of the homepage: points of light build the Acclence sign
-OPENING = '<script src="assets/js/v2-opening.js" defer></script>\n'
-SYSTEMS = ["Cloud apps", "Database", "Spreadsheets", "Mobile app", "Warehouse", "Mainframe"]     # same order as `shapes` in v2-opening.js
+# The points of light: one picture for every tab and for the top of the other pages (docs/assets/js/v2-points.js).
+# The films and pictures below them are the spare for browsers without WebGL
+POINTS = '<script src="assets/js/v2-points.js" defer></script>\n'
+RESULT_SYSTEMS = ["Scanned document", "Salesforce", "AS/400 mainframe", "Customs portal"]
+ICON_SHAPES = {
+    "cart": '<path d="M2.5 4h3l2.6 11.500h10.400L21 7.500H6.400"/><circle cx="9.500" cy="19" r="1.600"/><circle cx="17" cy="19" r="1.600"/>',
+}
+
+
+def points(scene):
+    """Canvas for the top of a page. scene: hub, platforms, or icon:name icon:name ... (a picture from the strokes of an icon)."""
+    names = [x[5:] for x in scene.split() if x.startswith("icon:")]
+    shapes = json.dumps({n: ICON_SHAPES.get(n) or b.ICONS[n] for n in names}, ensure_ascii=False)
+    return f'<div class="live-glow"></div><canvas class="top-points" aria-hidden="true" data-scene="{scene}" data-icons="{e(shapes)}"></canvas>'
+
+
+SYSTEMS = ["Cloud apps", "Database", "Spreadsheets", "Mobile app", "Warehouse", "Mainframe"]     # same order as `shapes` in v2-points.js
 
 
 # ---------- films ----------
@@ -208,7 +224,9 @@ def band(name, trail=(), slug=None, lead="", h1=None, scene="", photo="", pictur
     if photo:
         back = f'<img class="band-photo" src="{IMG}{photo}.webp" alt="" {size(photo)} fetchpriority="high">'
     if picture:
-        back = art(picture, "band-art", small=False, lazy=False)
+        back = art(picture, "band-art", small=False, lazy=False) + points(f"icon:{picture}")
+    elif scene:
+        back += points("hub" if 'class="centre"' in side else "platforms" if side else {"city": " ".join(f"icon:{i}" for _, i, *_ in INDUSTRIES)}.get(scene, "book"))
     return (f'<div class="top{" with-side" if side else ""}{" has-photo" if photo else ""}">{back}<div class="wrap"><div><nav aria-label="Breadcrumb"><ol>{crumbs}<li aria-current="page">{e(name)}</li></ol></nav>'
             f'<h1>{e(h1 or name)}</h1><p class="top-text">{e(text)}</p>{f"""<p class="actions"><a class="btn" href="{to}">{e(label)}</a></p>""" if label else ""}</div>{side}</div></div><div class="beam" aria-hidden="true"></div>')
 
@@ -221,9 +239,9 @@ def orbit(items):
 SLIDE_LABELS = ["Integration", "Monitoring"]
 SECOND_TITLE = "Your data and applications, joined"     # the title changes halfway through the opening film
 # The service named in each part of the opening film: first and last second on screen, place (left, top)
-WORDS = [("Cloud Integration", .6, 2.3, 61, 47), ("Big Data", 3.2, 8.2, 82, 38), ("Automation", 9.2, 13.9, 76, 21), ("Business Intelligence", 14.9, 99, 80, 47)]
+WORDS = [("Cloud Integration", .4, 2.1, 61, 47), ("Big Data", 3.0, 8.1, 82, 38), ("Automation", 9.2, 13.8, 76, 21), ("Business Intelligence", 14.9, 99, 80, 47)]
 TITLE_AT = 9.3
-FILMS = [("opening", 18.5), ("disc", 10), ("city", 10), ("rings", 10), ("swirl", 10)]
+FILMS = [("v3-opening", 18.5), ("disc", 10), ("city", 10), ("rings", 10), ("swirl", 10)]
 
 
 def hero():
@@ -246,8 +264,8 @@ def hero():
                 f'{head}<p>{e(text)}</p><p class="actions"><a class="btn" href="{u1}">{e(t1)}</a><a class="btn btn-clear" href="{u2}">{e(t2)}</a></p></div>{side}</div>{words if i == 0 else ""}</div>')
         dots += f'<button type="button" class="dot"{" aria-current=true" if i == 0 else ""}>{label}<span></span></button>'
         reel += film(name, "on" if i == 0 else "")
-    reel = reel.replace(f'poster="{VID}opening.webp"', f'poster="{VID}mark.webp"', 1)
-    live = '<div class="live-glow"></div><canvas class="live"></canvas><p class="live-names">' + "".join(f"<b>{x}</b>" for x in SYSTEMS) + "</p>"
+    reel = reel.replace(f'poster="{VID}v3-opening.webp"', f'poster="{VID}mark.webp"', 1)
+    live = '<div class="live-glow"></div><canvas class="live"></canvas><p class="live-names" data-results="' + "|".join(RESULT_SYSTEMS) + '">' + "".join(f"<b>{x}</b>" for x in SYSTEMS) + "</p>"
     return (f'<section class="hero xhero" aria-roledescription="carousel" aria-label="Introduction"><div class="reel" aria-hidden="true">{reel}{live}</div><canvas class="dust" aria-hidden="true"></canvas>'
             f'<div class="slides">{out}</div><div class="slide-nav js-only"><div class="wrap"><div>{dots}<button type="button" class="slide-pause">Pause</button></div></div></div></section><div class="beam" aria-hidden="true"></div>')
 

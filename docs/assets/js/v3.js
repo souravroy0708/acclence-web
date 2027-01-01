@@ -181,17 +181,79 @@
     const io = new IntersectionObserver(list => list.forEach(en => { if (en.isIntersecting) { en.target.classList.add('seen'); setTimeout(() => en.target.classList.add('done'), 1700); io.unobserve(en.target); } }), { rootMargin: `0px 0px ${margin} 0px` });
     targets.forEach(n => io.observe(n));
   };
-  // cards tip up into place, one after the other
+  // cards cut in from the right, one after the other, like shots of a film
   const decks = $$('.tiles, .logo-tiles, .cards, .eco ul, .guides1, .related ul, .why1 ul, .whyrow ul, .steps1 ol, .ind1 .wrap > ul, .presence ul, .duo1, .assure ul, .cardrow ul');
   decks.forEach(d => { d.classList.add('deck'); [...d.children].forEach((c, i) => c.style.setProperty('--n', Math.min(i, 6))); });
-  // headings: words come up from behind an edge
-  const heads = $$('main h2').filter(h => !h.closest('.hero, .talk-form, .contents, .story, .signs, [role=tabpanel], .tiles, .jump, .ind1, .proof1') && !h.children.length);
-  heads.forEach(h => {
-    const parts = h.textContent.trim().split(/\s+/);
-    h.replaceChildren(...parts.flatMap((w, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.className = 'hw'; n.textContent = w; n.style.setProperty('--n', i); o.append(n); return i ? [' ', o] : [o]; }));
-  });
-  seen([...decks, ...$$('.arcs, .map')], '-8%');
-  seen(heads, '-6%');
+  seen([...decks, ...$$('.map')], '-8%');
+  // photos open like a curtain while the camera pulls back
+  const photos = $$('.why1-photo, .zig-pic, .duo1 figure');
+  photos.forEach(n => n.classList.add('curtain'));
+  seen(photos, '-16%');
+
+  const NS = 'http://www.w3.org/2000/svg', expo = k => k >= 1 ? 1 : 1 - 2 ** (-9 * Math.max(0, k));
+  // a blur in one direction, like a fast camera move. Each moving thing gets its own, and it is taken away afterwards
+  let blurs = 0;
+  const smear = () => {
+    const svg = document.createElementNS(NS, 'svg'), f = document.createElementNS(NS, 'filter'), b = document.createElementNS(NS, 'feGaussianBlur'), id = `smear${++blurs}`;
+    svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true'); svg.style.position = 'absolute';
+    Object.entries({ id, x: '-60%', y: '-60%', width: '220%', height: '220%' }).forEach(([k, v]) => f.setAttribute(k, v)); b.setAttribute('stdDeviation', '0 0'); f.append(b); svg.append(f); document.body.append(svg);
+    return { url: `url(#${id})`, set: (x, y) => b.setAttribute('stdDeviation', `${x.toFixed(1)} ${y.toFixed(1)}`), end: () => svg.remove() };
+  };
+  const animate = (time, frame, end) => { let first = 0; const step = now => { first ||= now; const k = (now - first) / 1000 / time; frame(Math.min(1, k)); if (k < 1) requestAnimationFrame(step); else end?.(); }; requestAnimationFrame(step); };
+  // headings rush in from the right and stop, with the same movement as the words in the film
+  if (!calm.matches) {
+    const rush = h => {
+      const s = smear(), far = Math.min(innerWidth * .55, 720); h.style.filter = s.url; h.classList.remove('wait');
+      animate(.85, k => { const e = expo(k), left = 1 - e; h.style.transform = `translateX(${(far * left).toFixed(1)}px) scaleX(${(1 + left * .35).toFixed(3)})`; h.style.opacity = Math.min(1, k * 5); s.set(left * 46, 0); if (left < .012) h.style.filter = 'none'; }, () => { h.style.cssText = ''; s.end(); });
+    };
+    const heads = $$('main h2').filter(h => !h.closest('.hero, .talk-form, .contents, .story, .signs, [role=tabpanel][hidden], .tiles, .jump, .ind1'));
+    heads.forEach(h => h.classList.add('wait'));
+    const io = new IntersectionObserver(list => list.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); rush(en.target); } }), { rootMargin: '0px 60% -7% 60%' });
+    heads.forEach(h => io.observe(h));
+    const h1 = $('.top h1'); if (h1) rush(h1);
+  }
+  // figures roll like a counter in a film, sharp only when they stop
+  const figures = $('.stats.arcs');
+  if (figures && !calm.matches) {
+    $('dl', figures).classList.remove('figures');   // without this, main.js would count here too
+    const rolls = $$('dd .rise > span', figures).map(n => {
+      const text = n.textContent, box = document.createElement('span'); box.className = 'roll'; box.setAttribute('aria-hidden', 'true');
+      const cols = [...text].map((ch, i) => { const c = document.createElement('span'); if (!/\d/.test(ch)) { c.textContent = ch; c.className = 'sign'; box.append(c); return null; } const list = document.createElement('span'), end = 20 + 10 * i + Number(ch); c.className = 'digit'; list.innerHTML = Array.from({ length: end + 1 }, (_, k) => `<i>${k % 10}</i>`).join(''); c.append(list); box.append(c); return { list, end, i }; }).filter(Boolean);
+      const real = document.createElement('span'); real.className = 'sr'; real.textContent = text; n.replaceChildren(real, box);
+      return { n, text, cols };
+    });
+    seen([figures], '-20%');
+    new IntersectionObserver(([en], io) => {
+      if (!en.isIntersecting) return;
+      io.disconnect();
+      rolls.forEach(({ n, text, cols }, order) => cols.forEach(({ list, end, i }, at) => {
+        const s = smear(), time = 1.5 + order * .22 + i * .28; list.style.filter = s.url; let was = 0;
+        animate(time, k => { const e = 1 - (1 - k) ** 4, y = end * e; list.style.transform = `translateY(${(-y).toFixed(3)}em)`; s.set(0, Math.min(16, Math.abs(y - was) * 15)); was = y; if (k > .97) list.style.filter = 'none'; }, () => { s.end(); if (at === cols.length - 1) n.textContent = text; });
+      }));
+    }, { rootMargin: '0px 0px -18% 0px' }).observe($('dl', figures));
+  } else if (figures) figures.classList.add('seen', 'done');
+
+  // ---- The camera goes into the picture while the visitor scrolls on, and the page comes up over it like the next scene ----
+  const first = $('.xhero') || $('.top');
+  if (first && !calm.matches) {
+    let raf = 0;
+    const move = () => { raf = 0; const k = Math.min(1, Math.max(0, scrollY / first.offsetHeight)); first.style.setProperty('--go', k.toFixed(4)); };
+    addEventListener('scroll', () => { raf ||= requestAnimationFrame(move); }, { passive: true }); move();
+  }
+
+  // ---- Film rooms: a film runs quietly behind dark sections, and every tab has its own. One round, then it rests ----
+  const size = matchMedia('(max-width:700px)').matches ? '-s' : '', VID = new URL('../video/', document.querySelector('script[src*="v3.js"]').src).href;
+  const room = (host, names) => {
+    const box = document.createElement('div'); box.className = 'room'; box.setAttribute('aria-hidden', 'true'); host.prepend(box); $('.net', host)?.remove();
+    const films = names.map(n => { const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, preload: 'none', poster: `${VID}${n}.webp`, tabIndex: -1 }); v.src = `${VID}${n}${size}.mp4`; v.disablePictureInPicture = true; return v; });
+    let now = 0, near = false;
+    const go = (again = false) => { const v = films[now]; if (!v.isConnected) box.append(v); films.forEach((f, i) => { f.classList.toggle('on', i === now); if (i !== now) setTimeout(() => { if (i !== now) f.pause(); }, 800); }); if (still() || !near) return; if (again) v.currentTime = 0; if (!v.ended) play(v); };
+    new IntersectionObserver(([en]) => { near = en.isIntersecting; if (near) go(); else films[now].pause(); }, { rootMargin: '0px 0px -12% 0px' }).observe(host);
+    return n => { now = n % films.length; requestAnimationFrame(() => go(true)); };
+  };
+  if (ex) { const turn = room(ex, ['stream', 'city', 'rings', 'burst']); $$('[role=tab]', ex).forEach((t, i) => t.addEventListener('click', () => turn(i))); }
+  const wall = $('.wall-sec'); if (wall) room(wall, ['rings']);
+
   // one sentence on the homepage lights up word by word with the scroll
   const say = $('.light-up');
   if (say && !calm.matches) {
@@ -201,35 +263,7 @@
     addEventListener('scroll', lit, { passive: true }); lit();
   }
 
-  // ---- Small network on dark sections: free points link up when they pass each other, and with the pointer.
-  // It moves for a few seconds when the section appears, and again when someone moves the mouse there
-  $$('.net').forEach(c => {
-    const g = c.getContext('2d'), host = c.parentElement, R = seeded(97 + c.parentElement.className.length);
-    let w, h, pts = [], raf = 0, last = 0, left = 7, on = false, mx = -999, my = -999;
-    const fit = () => {
-      const b = host.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5); w = b.width; h = b.height;
-      c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
-      const n = Math.min(90, Math.round(w * h / 15000));
-      pts = Array.from({ length: n }, () => ({ x: R() * w, y: R() * h, a: R() * 6.28, v: 9 + R() * 20, r: 1 + R() * 1.5, o: R() > .8 }));
-      draw();
-    };
-    const link = (x1, y1, x2, y2, far, color) => { const q = Math.hypot(x1 - x2, y1 - y2); if (q > far) return; g.globalAlpha = (1 - q / far) * .62; g.strokeStyle = color; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
-    const draw = () => {
-      g.clearRect(0, 0, w, h); g.lineWidth = 1;
-      pts.forEach((p, i) => { for (let j = i + 1; j < pts.length; j++) link(p.x, p.y, pts[j].x, pts[j].y, 128, '#a9b3c8'); link(p.x, p.y, mx, my, 190, '#ff9a63'); });
-      pts.forEach(p => { g.globalAlpha = p.o ? .95 : .55; g.fillStyle = p.o ? '#ff9a63' : '#e3e7f0'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); });
-    };
-    const tick = t => {
-      const dt = Math.min(.05, (t - last) / 1000 || 0), k = smooth(left / 2); last = t; left -= dt;
-      pts.forEach(p => { p.x = (p.x + Math.cos(p.a) * p.v * dt * k + w) % w; p.y = (p.y + Math.sin(p.a) * p.v * dt * k + h) % h; });
-      draw(); raf = on && left > 0 && !calm.matches ? requestAnimationFrame(tick) : 0;
-    };
-    const wake = () => { if (!raf && on && !calm.matches && left > 0) { last = performance.now(); raf = requestAnimationFrame(tick); } };
-    new ResizeObserver(fit).observe(host);
-    new IntersectionObserver(([en]) => { on = en.isIntersecting; wake(); }).observe(host);
-    host.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse') return; const b = host.getBoundingClientRect(); mx = ev.clientX - b.left; my = ev.clientY - b.top; left = Math.max(left, 4); wake(); });
-    host.addEventListener('pointerleave', () => { mx = my = -999; });
-  });
+  $$('.net').forEach(c => c.remove());
 
   // Logo wall: pause button
   const stopWall = $('.wall-pause');

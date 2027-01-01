@@ -1,4 +1,4 @@
-// Version 2 design: moving data lines, side tabs, sliding cards and the "On this page" list. Runs after main.js.
+// Version 2 design: points of light (v2-points.js), side tabs, sliding cards and the "On this page" list. Runs after main.js.
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,47 +16,53 @@
     const titles = $('.titles', hero), words = $$('.words b', hero), holds = new Set();
     let now = -1, paused = still(), pos = 0, last = 0, raf = 0, silent = false, stuck = 0;
     const going = () => !paused && !holds.size;
-    // the live opening: points of light that build the Acclence sign. The film is the spare for browsers without it
-    const board = $('.live', hero);
-    let live = window.AcclenceOpening ? window.AcclenceOpening(board, $('.live-names', hero), hero) : null, gone = 1;
-    const useFilm = () => { live = null; hero.classList.remove('is-live'); if (now === 0) { const t = pos; silent = false; stuck = 0; try { films[0].currentTime = t; } catch { /* not loaded yet */ } run(); } };
+    // the points of light: one picture for every tab. The films are the spare for browsers without WebGL
+    const SCENES = ['opening', 'monitor', 'results', 'platforms', 'book'], REST = [14, 5.6, 3.1, .5, 1.9], board = $('.live', hero);
+    let live = window.AcclencePoints ? window.AcclencePoints(board, hero, { opening: true, labels: $('.live-names', hero), results: $('.live-names', hero).dataset.results.split('|'), slide: name => slides[SCENES.indexOf(name)] }) : null;
+    const useFilm = () => { live = null; hero.classList.remove('is-live'); if (now < 0) return; const t = Math.max(0, pos); silent = false; stuck = 0; try { films[now].currentTime = t; } catch { /* not loaded yet */ } run(); };
     hero.classList.toggle('is-live', !!live);
     board.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (live) useFilm(); });
+    const figures = $$('.hero-nums strong', hero).map(n => ({ n, end: n.textContent })), chips = $$('.orbit li', hero);
+    // what happens in the page together with the points: the figures count up when the data arrives, and one platform after the other is chosen
+    const follow = (n, t) => {
+      if (n === 2) figures.forEach(({ n: el, end }, i) => { const v = `${Math.round(parseInt(end, 10) * smooth((t - 2.3 - i * .4) / 1.3))}%`; if (el.textContent !== v) el.textContent = v; });
+      if (n === 3) { const at = Math.floor(t / 1.15) % 9; chips.forEach((c, i) => c.classList.toggle('pick', i === at && t > .6)); }
+    };
+    const settle = () => { figures.forEach(({ n, end }) => { n.textContent = end; }); chips.forEach(c => c.classList.remove('pick')); };
     const scene = t => {
       titles.classList.toggle('second', t >= (live ? 9.9 : Number(titles.dataset.second)));
       words.forEach(w => { w.classList.toggle('in', t >= Number(w.dataset.from) && t < Number(w.dataset.to)); w.classList.toggle('gone', t >= Number(w.dataset.to)); });
     };
     const tick = time => {
-      const dt = Math.min(.1, (time - last) / 1000 || 0), f = films[now], length = Number(slides[now].dataset.seconds); last = time;
+      const dt = Math.min(.1, Math.max(0, (time - last) / 1000 || 0)), f = films[now], length = Number(slides[now].dataset.seconds); last = time;
       // the opening runs on the clock of its film. If the film cannot play, a normal clock takes over
       if (now === 0 && !silent && !live) {
         if (f.currentTime > pos + .001 || f.ended) { pos = f.ended ? length : f.currentTime; stuck = 0; } else if ((stuck += dt) > 5) silent = true;
       } else pos += dt;
       if (now === 0) scene(pos);
-      else f.style.transform = `scale(${(1.035 + .035 * Math.sin(Math.min(1, pos / length) * Math.PI - Math.PI / 2)).toFixed(4)})`;   // slow camera move
-      if (live && (now === 0 || gone < 1)) {
-        gone = now === 0 ? 0 : Math.min(1, gone + dt / .9);
-        const scrolled = Math.min(1, Math.max(0, scrollY / (hero.offsetHeight * .9)));
-        live.draw(now === 0 ? pos : live.time + dt, dt, now === 0 ? Math.max((pos - length + 1) / 1.5, scrolled * .8, 0) : Math.max(gone, live.leave));
+      if (live) {
+        live.draw(dt, now === 0 ? pos : undefined, Math.min(.8, Math.max(0, scrollY / hero.offsetHeight - .34) * 1.25));
+        if (!live.moving) follow(now, pos);
         if (live.heavy) useFilm();
-      }
-      dots[now].style.setProperty('--fill', Math.min(1, pos / length));
+      } else if (now > 0) f.style.transform = `scale(${(1.035 + .035 * Math.sin(Math.min(1, pos / length) * Math.PI - Math.PI / 2)).toFixed(4)})`;   // slow camera move
+      dots[now].style.setProperty('--fill', Math.min(1, Math.max(0, pos / length)));
       const next = films[(now + 1) % films.length];
-      if (pos > 2 && next.preload === 'none' && !still()) { next.preload = 'auto'; next.load(); }
+      if (live && pos > 2.6) SCENES.slice(1).forEach((n, i) => setTimeout(() => live && live.prepare(n), i * 260));   // once built, this costs nothing
+      if (!live && pos > 2 && next.preload === 'none' && !still()) { next.preload = 'auto'; next.load(); }
       if (pos >= length - .05) show(now + 1);
       raf = going() ? requestAnimationFrame(tick) : 0;
     };
     const run = () => {
       hero.classList.toggle('auto', !paused);
       const f = films[now];
-      if (live && now === 0) { films[0].pause(); if (going()) { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } else if (paused) live.draw(still() ? 14 : pos, 0); }
+      if (live) { films.forEach(v => v.pause()); if (going()) { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } else if (paused) live.draw(0); }
       else if (going()) { if (!f.ended) play(f).then(ok => { if (!ok && going() && f === films[now] && f.paused) silent = true; else f.classList.add('started'); }); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
       else films.forEach(v => v.pause());
     };
     const show = n => {
       n = (n + slides.length) % slides.length;
       const old = films[now];
-      now = n; pos = n === 0 && paused ? 14 : 0; stuck = 0;
+      now = n; pos = paused && live ? REST[n] : old && live && n === 0 ? -1.3 : 0; stuck = 0; settle();
       slides.forEach((s, i) => { s.classList.toggle('on', i === n); s.inert = i !== n; });
       films.forEach((v, i) => v.classList.toggle('on', i === n));
       dots.forEach((d, i) => { d.style.setProperty('--fill', i === n && paused ? 1 : 0); if (i === n) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
@@ -64,7 +70,7 @@
       const f = films[n];
       f.loop = n > 0;
       if (f.currentTime) f.currentTime = 0;
-      if (n === 0) gone = 0;
+      if (live) live.show(SCENES[n], pos, paused); else if (n === 2) settle();
       if (n === 0) scene(paused ? 1 : 0);
       if (old && old !== f) setTimeout(() => { if (films[now] !== old) old.pause(); }, 900);
       run();
@@ -117,9 +123,36 @@
     setInterval(() => { if (!dustRaf && going()) { before = performance.now(); dustRaf = requestAnimationFrame(drift); } }, 400);
   }
 
+  // ---- Points at the top of other pages: the subject of the page. They come to rest after a while, and wake up with the mouse ----
+  $$('.top .top-points').forEach(c => {
+    const top = c.closest('.top'), names = c.dataset.scene.split(' '), points = window.AcclencePoints ? window.AcclencePoints(c, top, { icons: JSON.parse(c.dataset.icons || '{}') }) : null;
+    const spare = () => { top.classList.add('no-points'); c.remove(); };
+    if (!points) return spare();
+    let n = 0, t = 0, on = false, raf = 0, last = 0, left = Math.max(13, names.length * 3.4), come = still() ? 1 : 0, lost = false;
+    const chips = $$('.orbit li', top);
+    const tick = now => {
+      const dt = Math.min(.1, Math.max(0, (now - last) / 1000 || 0)), k = dt * smooth(left / 2.5); last = now; left -= dt; come = Math.min(1, come + dt / 1.5);
+      if (!points.moving) t += k;
+      if (names.length > 1 && t > 3.4) { t = 0; n = (n + 1) % names.length; points.show(names[n]); }
+      points.draw(k || 1e-4, undefined, .86 * (1 - smooth(come)) ** 1.4);
+      if (names[0] === 'platforms') { const at = Math.floor(t / 1.15) % chips.length; chips.forEach((x, i) => x.classList.toggle('pick', i === at && t > .6 && left > 1)); }
+      if (points.heavy) { lost = true; return spare(); }
+      raf = on && left > 0 && !document.hidden ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => { if (!raf && on && left > 0 && !still() && !document.hidden && !lost) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    points.show(names[0], still() ? { hub: 1, platforms: .5 }[names[0]] ?? 1 : 0, true).then(() => {
+      if (still()) return points.draw(0);
+      points.draw(0, undefined, .86);
+      new IntersectionObserver(([en]) => { on = en.isIntersecting; wake(); }).observe(top);
+    });
+    c.addEventListener('webglcontextlost', ev => { ev.preventDefault(); lost = true; spare(); });
+    document.addEventListener('visibilitychange', wake);
+    top.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') { left = Math.max(left, 4); wake(); } }, { passive: true });
+  });
+
   // ---- Films at the top of other pages: one round, and again when the mouse comes back ----
   $$('.top-film video').forEach(v => {
-    if (still()) return;
+    if (still() || $('.top-points', v.closest('.top'))) return;
     const top = v.closest('.top');
     let on = false;
     const go = () => { if (on && v.paused && !document.hidden) play(v); };
@@ -190,6 +223,78 @@
   });
   seen([...decks, ...$$('.arcs, .map')], '-8%');
   seen(heads, '-6%');
+  // ---- The points go on below the opening. They fall out of the first screen and form the circles around the figures ----
+  const arcs = $('.stats.arcs'), state = $('.state');
+  const ease = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
+  if (arcs && state && !calm.matches) {
+    arcs.classList.add('waiting'); $('dl', arcs).classList.remove('figures');   // without this, main.js would count here too
+    const counts = $$('dd .rise > span', arcs).map(n => ({ n, end: n.textContent, to: parseInt(n.textContent, 10) }));
+    new IntersectionObserver(([en], io) => {
+      if (!en.isIntersecting) return;
+      io.disconnect();
+      const c = document.createElement('canvas'), g = c.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2), R = seeded(431), top = state.offsetTop, w = arcs.offsetWidth, h = arcs.offsetTop + arcs.offsetHeight - top;
+      c.className = 'fall'; c.setAttribute('aria-hidden', 'true'); c.width = w * d; c.height = h * d; c.style.cssText = `top:${top}px;height:${h}px`; state.parentElement.append(c); g.scale(d, d);
+      const base = c.getBoundingClientRect(), dots = [];
+      $$('dl > div', arcs).forEach((ring, n) => {
+        const b = ring.getBoundingClientRect(), x = b.left - base.left + b.width / 2, y = b.top - base.top + b.height / 2, q = b.width * .46;
+        for (let i = 0; i < 190; i++) {
+          const stays = i < 40, a = (stays ? i / 40 * 360 + 126 : R() * 360) * Math.PI / 180;
+          dots.push({ x0: w * (.08 + .84 * R()), y0: -20 - R() * 60, x, y, q, a, stays, late: n * .1 + R() * .7, turn: 1.2 + R() * 1.4, size: stays ? b.width / 200 * 2.5 : .9 + R() * 1.2 });
+        }
+      });
+      let first = 0;
+      const step = now => {
+        first ||= now; const t = (now - first) / 1000; g.clearRect(0, 0, w, h);
+        dots.forEach(p => {
+          const k = Math.min(1, Math.max(0, (t - p.late) / 1.5)); if (!k) return;
+          const e = k * k * (3 - 2 * k), a = p.a + (1 - ease(k)) * p.turn * 3, q = p.q * (1 + (1 - ease(k)) * .9), x = p.x + Math.cos(a) * q, y = p.y + Math.sin(a) * q;
+          g.globalAlpha = p.stays ? Math.min(1, k * 4) : Math.min(1, k * 4) * (1 - ease((k - .6) / .4)) * .8; g.fillStyle = p.stays ? '#e9692c' : k < .5 ? '#8fa0c6' : '#f0a070';
+          g.beginPath(); g.arc(p.x0 + (x - p.x0) * ease(e * 1.1), p.y0 + (y - p.y0) * e, p.stays ? p.size * (.45 + .55 * smooth((k - .7) / .3)) : p.size, 0, 7); g.fill();
+        });
+        counts.forEach(({ n, end, to }, i) => { const k = ease((t - .5 - i * .13) / 1.6), v = k < 1 ? `${Math.round(to * k)}${/\D$/.test(end) ? '+' : ''}` : end; if (n.textContent !== v) n.textContent = v; });
+        if (t < 2.75) requestAnimationFrame(step); else { arcs.classList.remove('waiting'); c.remove(); counts.forEach(({ n, end }) => { n.textContent = end; }); }
+      };
+      requestAnimationFrame(step);
+    }, { rootMargin: '0px 0px -22% 0px' }).observe($('dl', arcs));
+  }
+
+  // ---- The pictures on the cards are made of points too: they come together when a card appears, and a wave runs through them under the mouse ----
+  if (!calm.matches) {
+    const live = new WeakMap();
+    const dotsOf = (img, w, h) => {
+      const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), k = Math.max(w / img.naturalWidth, h / img.naturalHeight), out = []; c.width = w; c.height = h;
+      x.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+      const d = x.getImageData(0, 0, w, h).data, R = seeded(w * 7 + h);
+      for (let j = 3; j < h - 2; j += 4) for (let i = 3 + (j % 8 ? 2 : 0); i < w - 2; i += 4) { const o = (j * w + i) * 4, v = (d[o] * .3 + d[o + 1] * .59 + d[o + 2] * .11) / 255; if (v > .62) out.push({ x: i, y: j, v, r: R(), q: R() * 6.28 }); }
+      return out;
+    };
+    const run = (img, from) => {
+      if (live.get(img) || !img.complete || !img.naturalWidth) return;
+      const box = img.parentElement, w = img.offsetWidth, h = img.offsetHeight; if (!w || !h) return;
+      let dots; try { dots = dotsOf(img, w, h); } catch { return; }
+      if (!dots.length) return;
+      const c = document.createElement('canvas'), g = c.getContext('2d'), d = Math.min(devicePixelRatio || 1, 2); live.set(img, true);
+      c.className = 'art-points'; c.width = w * d; c.height = h * d; c.style.cssText = `left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${w}px;height:${h}px`; img.after(c); g.scale(d, d); img.classList.add('forming');
+      const time = from ? .95 : 1.35; let first = 0;
+      const step = now => {
+        first ||= now; const t = (now - first) / 1000; g.clearRect(0, 0, w, h); g.fillStyle = '#fff3ea';
+        dots.forEach(p => {
+          let x = p.x, y = p.y, a = 1;
+          if (from) { const q = Math.hypot(p.x - from.x, p.y - from.y), k = Math.exp(-(((q - t * 420) / 42) ** 2)) * 15 * (1 - t / time); x += (p.x - from.x) / (q + 1) * k; y += (p.y - from.y) / (q + 1) * k; }
+          else { const k = ease((t - p.r * .4) / .9), far = (1 - k) * (60 + p.r * 110); x += Math.cos(p.q + k * 2) * far; y += Math.sin(p.q + k * 2) * far; a = k; }
+          g.globalAlpha = a * (.35 + .65 * p.v); g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill();
+        });
+        if (t > time - .3) img.classList.remove('forming');
+        c.style.opacity = Math.min(1, Math.max(0, (time - t) / .3));
+        if (t < time) requestAnimationFrame(step); else { c.remove(); live.delete(img); }
+      };
+      requestAnimationFrame(step);
+    };
+    const pictures = $$('.tiles:not(.small) .art, .cardrow .art'), io = new IntersectionObserver(list => list.forEach(en => { if (!en.isIntersecting) return; io.unobserve(en.target); const go = () => run(en.target); if (en.target.complete) go(); else en.target.addEventListener('load', go, { once: true }); }), { rootMargin: '0px 0px -14% 0px' });
+    pictures.forEach(n => io.observe(n));
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) pictures.forEach(img => img.closest('a')?.addEventListener('pointerenter', ev => { const b = img.getBoundingClientRect(); run(img, { x: ev.clientX - b.left, y: Math.min(b.height, ev.clientY - b.top) }); }));
+  }
+
   // one sentence on the homepage lights up word by word with the scroll
   const say = $('.light-up');
   if (say && !calm.matches) {

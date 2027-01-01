@@ -194,7 +194,8 @@ def band(name, trail=(), slug=None, lead="", h1=None, scene="", photo="", pictur
     if photo:
         back = f'<img class="band-photo" src="{IMG}{photo}.webp" alt="" {size(photo)} fetchpriority="high">'
     if picture:
-        back = art(picture, "band-art", small=False, lazy=False)
+        # lines that open around the subject, and the subject drawn in one stroke. The picture shows without JavaScript
+        back = art(picture, "band-art", small=False, lazy=False) + f'<canvas class="threads" data-scenes="pass" aria-hidden="true"></canvas><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">{b.ICONS[picture]}</svg>'
     return (f'<div class="top{" with-side" if side else ""}{" has-photo" if photo else ""}">{back}<div class="wrap"><div><nav aria-label="Breadcrumb"><ol>{crumbs}<li aria-current="page">{e(name)}</li></ol></nav>'
             f'<h1>{e(h1 or name)}</h1><p class="top-text">{e(text)}</p>{f"""<p class="actions"><a class="btn" href="{to}">{e(label)}</a></p>""" if label else ""}</div>{side}</div></div><div class="beam" aria-hidden="true"></div>')
 
@@ -222,7 +223,7 @@ def hero():
         out += (f'<div class="hero-slide{" on" if i == 0 else ""}" role="group" aria-roledescription="slide" aria-label="{i + 1} of {len(slides)}: {label}"><div class="wrap"><div class="hero-text">'
                 f'<{tag} class="big">{rise(title)}</{tag}><p>{e(text)}</p><p class="actions"><a class="btn" href="{u1}">{e(t1)}</a><a class="btn btn-clear" href="{u2}">{e(t2)}</a></p></div>{side}</div></div>')
         dots += f'<button type="button" class="dot"{" aria-current=true" if i == 0 else ""}>{label}<span></span></button>'
-    return (f'<section class="hero xhero" aria-roledescription="carousel" aria-label="Introduction" data-seconds="{SECONDS}" style="--seconds:{SECONDS}s"><canvas class="threads" data-scenes="tangle signal rise rings wave" aria-hidden="true"></canvas>'
+    return (f'<section class="hero xhero" aria-roledescription="carousel" aria-label="Introduction" data-seconds="{SECONDS}" style="--seconds:{SECONDS}s"><canvas class="threads" data-scenes="tangle signal rise rings braid" aria-hidden="true"></canvas>'
             f'<div class="slides">{out}</div><div class="slide-nav"><div class="wrap"><div>{dots}<button type="button" class="slide-pause">Pause</button></div></div></div></section><div class="beam" aria-hidden="true"></div>')
 
 
@@ -455,7 +456,7 @@ for n, i, d, x in INDUSTRIES:
         a, t = b.by_id[b.STORY[i]]["results"][0]
         won = f'<p class="won"><strong>{a}</strong> {e(t)}. <a class="more" href="case-studies.html#{b.STORY[i]}">Read the case study</a></p>'
     rows += f'<li id="{b.anchor(n)}">{art(i)}<div><h2>{e(n)}</h2><p>{e(d)}</p>{won}</div><div class="needs1"><h3>Systems to connect</h3><ul>{"".join(f"<li>{e(y.strip()[0].upper() + y.strip()[1:])}</li>" for y in x.split(","))}</ul></div></li>'
-page("industries", band("Industries", slug="industries", scene="wave") + f'<section class="ind1"><div class="wrap"><ul>{rows}</ul></div></section>'
+page("industries", band("Industries", slug="industries", scene="branch") + f'<section class="ind1"><div class="wrap"><ul>{rows}</ul></div></section>'
      + '<section class="proof1"><div class="wrap figures"><p class="figure"><span class="rise"><span style="--i:0">40%</span></span></p><div><h2>We work in retail too</h2><p>A retailer ran Shopify, Salesforce, Marketo and SAP with little connection between them. After integration, orders are processed 40% faster.</p><a class="btn btn-clear" href="case-studies.html#retail">Read the retail case study</a></div></div></section>'
      + b.clients() + talk("Is your industry not listed?", "The systems are often the same. Tell us what you run and we will tell you where we would start."))
 
@@ -467,7 +468,7 @@ page("career", band("Careers", slug="career", photo="why-team") + f'<section cla
 
 # ---------- Insights ----------
 cards = "".join(f'<li><a href="{g["slug"]}.html">{art(g["icon"])}<div><p class="kind">Guide</p><h3>{e(g["title"])}</h3><p>{e(g["lead"])}</p><p class="read">{b.minutes(g)} minute read</p></div></a></li>' for g in GUIDES)
-page("insights", band("Insights", slug="insights", scene="wave") + f'<section class="plain1"><div class="wrap"><h2>Start with your question</h2><ul class="guides1">{cards}</ul></div></section>' + b.self_check()
+page("insights", band("Insights", slug="insights", scene="braid") + f'<section class="plain1"><div class="wrap"><h2>Start with your question</h2><ul class="guides1">{cards}</ul></div></section>' + b.self_check()
      + talk("Is your question not here?", "Ask us. We will reply by email, and it may become the next guide."), "insights")
 for g in GUIDES:
     day = date.fromisoformat(UPDATED)

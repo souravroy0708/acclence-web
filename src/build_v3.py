@@ -27,6 +27,10 @@ WORDS = [
 WHIP = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="whip" x="-150%" y="-20%" width="400%" height="140%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'
 
 
+# the film at the top of a page whose version 2 has a picture of its subject
+TOP_FILM = {"chart": "burst", "shield": "burst", "layers": "stream", "cloud": "swirl", "people": "bridge", "flow": "bridge", "clock": "disc"}
+
+
 def one(text, old, new, what):
     assert text.count(old) == 1, f"version 2 has changed: {what} ({text.count(old)})"
     return text.replace(old, new)
@@ -37,10 +41,6 @@ def home(html):
     html, n = re.subn(r'<div class="live-glow">.*?</p></div>', "</div>", html, count=1, flags=re.S)
     assert n == 1
     html = one(html, "video/mark.webp", "video/v3-opening.webp", "first picture")
-    html = one(html, "video/opening.mp4", "video/v3-opening.mp4", "film")
-    html = one(html, "video/opening-s.mp4", "video/v3-opening-s.mp4", "small film")
-    html = one(html, 'class="on" data-film="opening"', 'class="on" data-film="v3-opening"', "film name")
-    html = one(html, '<script src="../assets/js/v2-opening.js" defer></script>\n', "", "live opening")
     words = '<div class="fly" aria-hidden="true">' + "".join("<p>" + "".join(f'<b data-in="{a}" data-out="{z}" data-way="{way}">{t}</b>' for t, a, z, way in w) + "</p>" for w in WORDS) + "</div>" + WHIP
     html, n = re.subn(r'<p class="words".*?</p>', words, html, count=1, flags=re.S)
     assert n == 1
@@ -56,6 +56,10 @@ made = 0
 for page in sorted(OUT.glob("v2_*/index.html")):
     slug = page.parent.name[3:]
     html = page.read_text(encoding="utf-8")
+    # version 2 is drawn with points of light, version 3 with films
+    html = html.replace('<script src="../assets/js/v2-points.js" defer></script>\n', "")
+    html = re.sub(r'<div class="live-glow"></div><canvas class="top-points".*?</canvas>', "", html)
+    html = re.sub(r'<img class="art band-art" src="../assets/img/v2/(\w+)\.webp"[^>]*>', lambda m: '<div class="top-film" aria-hidden="true">' + re.sub(r'(src|poster)="assets', r'\1="../assets', v2.film(TOP_FILM[m[1]])) + "</div>", html)
     if slug == "home":
         html = home(html)
     html = one(html, 'Design version 2. See this page in <a href="../v1_', f'Design version 3. See this page in <a href="../v2@{slug}/">version 2</a>, <a href="../v1_', "footer note")

@@ -70,3 +70,48 @@
   .state-more .actions{justify-content:flex-start}
 }
 @media print{.fly{display:none!important}}
+
+/* ---------- the film goes on below the opening (v3.js) ---------- */
+.v3 main{overflow:hidden;overflow:clip}
+.v3 h2.wait{opacity:0}
+html.v3:not(.has-js) h2.wait{opacity:1}
+/* the camera goes into the picture while the page scrolls on */
+.v3 .xhero,.v3 .top{overflow:hidden;overflow:clip}
+.v3 :is(.reel,.top-film,.band-photo){transform:translateY(calc(var(--go,0)*26%)) scale(calc(1 + var(--go,0)*.34))}
+.v3 .xhero .slides,.v3 .top>.wrap{transform:translateY(calc(var(--go,0)*90px));opacity:calc(1.25 - var(--go,0)*1.5)}
+/* film rooms */
+.room{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.room video{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;opacity:0;transform:scale(1.12);filter:contrast(1.15) brightness(.8)}
+.room video.on{opacity:.85;transform:none}
+.room::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(18 25 40/.62),rgb(18 25 40/.34) 50%,rgb(18 25 40/.5)),linear-gradient(#1a2236,transparent 16%,transparent 84%,#1a2236)}
+.v3 :is(.explore,.wall-sec){position:relative;background:#141b2c}
+.v3 :is(.explore,.wall-sec)>.wrap{position:relative}
+.v3 .explore .tiles a{background-color:rgb(27 35 53/.86);backdrop-filter:blur(6px)}
+/* rolling figures */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.roll{display:inline-flex;line-height:1}
+.digit{display:inline-block;height:1em;overflow:hidden;overflow:clip;-webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.digit>span{display:block;will-change:transform}
+.digit i{display:block;height:1em;font-style:normal}
+.v3 .arcs dd .rise{overflow:visible}
+.v3 .arcs dd .rise>span{animation:none!important;transform:none!important;opacity:1!important}
+@media (prefers-reduced-motion:no-preference){
+  .room video{transition:opacity .8s linear,transform 7s cubic-bezier(.1,.6,.2,1)}
+  .motion.v3 .deck>*,.v3 .motion .deck>*{transition:transform .75s cubic-bezier(.12,.85,.2,1) calc(var(--n,0)*80ms)}
+  .motion .deck:not(.seen)>*{transform:translateX(min(38vw,420px)) skewX(-7deg)}
+  .motion .cardrow .deck:not(.seen)>*{transform:translateX(min(38vw,420px)) skewX(-7deg)}
+  /* photos open like a curtain */
+  .curtain{position:relative;clip-path:inset(0 100% 0 0);transition:clip-path 1.05s cubic-bezier(.75,0,.15,1)}
+  .curtain.seen{clip-path:inset(0)}
+  .curtain::before{content:"";position:absolute;z-index:3;inset:0;background:linear-gradient(90deg,#e9692c,#ff9a5c);transform-origin:100% 50%;transition:transform .8s cubic-bezier(.7,0,.15,1) .42s;pointer-events:none}
+  .curtain.seen::before{transform:scaleX(0)}
+  .v3 .curtain img{scale:1.28;transition:scale 1.9s cubic-bezier(.15,.7,.15,1) .35s}
+  .v3 .curtain.seen img{scale:1}
+  /* still pictures at the top of a page move slowly, like a film */
+  .v3 .band-photo{animation:glide 9s cubic-bezier(.2,.5,.3,1) both}
+  /* a light sweeps over a card under the mouse */
+  .v3 :is(.tiles,.cardrow) a::after{content:"";position:absolute;z-index:2;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgb(255 255 255/.26) 50%,transparent 60%) 130% 0/260% 100% no-repeat;pointer-events:none}
+  .v3 :is(.tiles,.cardrow) a:hover::after{background-position:-60% 0;transition:background-position .8s cubic-bezier(.3,.2,.2,1)}
+}
+@keyframes glide{from{scale:1.16;object-position:64% 50%}to{scale:1.02}}
+@media print{.room{display:none!important}.v3 h2.wait{opacity:1}.curtain{clip-path:none}}
