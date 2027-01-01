@@ -247,6 +247,22 @@
     });
   });
 
+  // Original diagrams open large on the same page. On a phone you can move around in them
+  $$('.zoom').forEach(a => a.addEventListener('click', ev => {
+    if (!window.HTMLDialogElement || ev.ctrlKey || ev.metaKey) return;
+    ev.preventDefault();
+    const box = document.createElement('dialog'), close = document.createElement('button'), pane = document.createElement('div'), pic = $('img', a).cloneNode();
+    box.className = 'viewer';
+    box.setAttribute('aria-label', 'Diagram, full size');
+    close.type = 'button'; close.textContent = 'Close';
+    pane.tabIndex = 0;
+    pic.style.setProperty('--w', '1000px');
+    pane.append(pic); box.append(close, pane); document.body.append(box);
+    close.addEventListener('click', () => box.close());
+    box.addEventListener('close', () => { box.remove(); a.focus({ preventScroll: true }); });
+    box.showModal();
+  }));
+
   // Sliders: color the part before the handle
   const fill = n => n.style.setProperty('--fill', `${(n.value - n.min) / (n.max - n.min) * 100}%`);
   $$('input[type=range]').forEach(n => { fill(n); n.addEventListener('input', () => fill(n)); });

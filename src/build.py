@@ -14,6 +14,7 @@ from pathlib import Path
 from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, HEADS, INDUSTRIES, IPAAS, LEADERSHIP, MENU_NOTES, SCENES, SCENE_TITLES, ORDER, ORDER_SYSTEMS, PLATFORMS, PLATFORM_COMPARE, PLATFORM_MORE, PRINCIPLES, PROCESS, QUOTES, SEO, SERVICES, SITE, SLIDES, SLIDE_SECONDS, STATS)
 
 from diagrams import ARCHITECTURE, VISUALS
+from originals import ORIGINALS
 from insights import CHECKLIST, FRESHNESS, GAP, GAP_BASE, GUIDES, SELF_CHECK, UPDATED
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -392,6 +393,23 @@ def results_strip(title="What this looks like in practice"):
     return f'<section class="cases proofs"><div class="wrap"><h2>{e(title)}</h2><ul>{cols}</ul></div></section>'
 
 
+def original(key, titles=True):
+    """The client's own diagrams, unchanged. A tap opens the full size."""
+    out = ""
+    for file, w, h, title, alt in ORIGINALS.get(key, []):
+        src, extra, dims = f"{IMG}original/{file}", "", f' width="{w}" height="{h}"'
+        if not (ROOT / "docs" / src).exists():
+            src, extra, dims = f"https://acclence.com/images/{file}", " onerror=\"this.closest('figure').remove()\"", ' width="720" height="400"'
+            MISSING.append(file)
+        limit = f' style="max-width:{round(w * 1.25)}px"' if w and not file.endswith(".svg") else ""
+        out += (f'<figure class="original"><figcaption>{e(title)}</figcaption><a class="zoom" href="{src}" target="_blank" rel="noopener"{limit}><img src="{src}" alt="{e(alt)}"{dims} loading="lazy"{extra}><span>Enlarge the diagram</span></a></figure>')
+    return f'<div class="originals{" pair" if key == "cloud-integration" else ""}">{out}</div>' if out else ""
+
+
+def explained(content, label):
+    return f'<details class="explained"><summary>{e(label)}</summary>{content}</details>'
+
+
 def scenes(c):
     """The project diagram with buttons that light up one part at a time."""
     data = [dict(label=a, text=t or c["steps"][i], on=on.split()) for i, (a, t, on) in enumerate(SCENES[c["id"]])]
@@ -413,7 +431,7 @@ def story(c):
     return (f'<article class="story" id="{c["id"]}"><div class="wrap"><div class="case-top"><div><h2>{e(c["title"])}</h2></div>{results(c)}</div>'
             f'<dl class="facts"><div><dt>Industry</dt><dd>{c["tab"]}</dd></div><div><dt>Systems connected</dt><dd>{e(c["systems"])}</dd></div><div><dt>Approach</dt><dd>{e(c["approach"])}</dd></div></dl>'
             f'<div class="two"><div><h3>The challenge</h3>{"".join(f"<p>{e(x)}</p>" for x in c["challenge"])}</div><div><h3>The solution</h3><p>{e(c["build"])}</p></div></div>'
-            f'{scenes(c)}<h3 class="how">{"Step by step" if c.get("steps") else "What each layer does"}</h3>{how}'
+            f'<h3 class="how">Architecture diagram</h3>{original(c["id"])}{explained(scenes(c), "Follow it step by step")}<h3 class="how">{"Step by step" if c.get("steps") else "What each layer does"}</h3>{how}'
             f'<div class="outcomes"><h3>The results</h3><ul>{"".join(f"<li>{e(x)}</li>" for x in c["outcomes"])}</ul></div></div></article>')
 
 
@@ -500,6 +518,11 @@ def detail(s, items, side_title, section, section_name, extra="", head=""):
     feats = "".join(f"<div><dt>{e(a)}</dt><dd>{text(b)}</dd></div>" for a, b in s["items"])
     three = " three" if isinstance(s["items"][0][1], list) else ""
     visuals = "".join(VISUALS.get(s["slug"], []))
+    if s["slug"] in ORIGINALS:
+        visuals = original(s["slug"]) + explained(visuals, {"workato": "Example: quote to cash with Workato", "websphere": "What Cast Iron connects, explained"}.get(s["slug"], "The same diagram, explained"))
+    elif s["slug"] == "mulesoft":
+        visuals = "<h2>Three projects and their architecture</h2>" + "".join(
+            f'<section class="project"><h3>{e(c["title"])}</h3><p>{e(c["build"])}</p>{original(c["id"])}<p class="won">{" and ".join(f"<strong>{e(a)}</strong> {e(b)}" for a, b in c["results"])}</p><p><a class="more" href="case-studies.html#{c["id"]}">Read the {c["tab"].lower()} case study</a></p></section>' for c in CASES) + explained(visuals, "How the API layers work together")
     paras = "".join(f"<p>{e(p)}</p>" for p in s["body"])
     lead = s.get("lead") or s["short"]
     steps = f'<h2>{e(s["flow_title"])}</h2>{flow_list(s["flow"], "light")}' if s.get("flow") else ""
@@ -536,6 +559,7 @@ CLOSE = {"bi-data-warehousing": ("Which report do you trust least?", "Tell us wh
          "technology-staffing": ("Which role has been open too long?", "Tell us about the role and the project behind it.")}
 CV = f'mailto:{SITE["hr_email"]}?subject=CV%3A%20your%20name%20and%20role'
 pages = []
+MISSING = []
 
 # ---------- Home ----------
 steps = "".join(f'<li style="--i:{i - 1}">{img(f"step-{i}", "", 185, 185)}<h3>{e(a)}</h3><p>{e(b)}</p><p class="gets"><span>You get</span> {e(g[0].lower() + g[1:])}</p></li>' for i, (a, b, g) in enumerate(PROCESS, 1))
@@ -603,7 +627,7 @@ page("case-studies", "Our work | Acclence", "Three integration projects in logis
 page("solutions", "iPaaS solutions | Acclence", "Implementation of Informatica, MuleSoft, Boomi, Oracle, SnapLogic, Jitterbit, Workato, Celigo and IBM WebSphere.",
      band("iPaaS solutions", slug="solutions") + chooser() + f'<section class="plat-sec" id="compare"><div class="wrap"><div class="intro"><h2>One platform for all your integrations</h2><p>{e(IPAAS)}</p></div>{platform_table()}</div></section>' + results_strip("Three projects we built with MuleSoft") + closing("Choosing between platforms?", "Tell us which systems you need to connect and we will help you compare."))
 for p in PLATFORMS:
-    detail(p, PLATFORMS, "iPaaS solutions", "solutions", "iPaaS solutions", cases("Three projects we built with MuleSoft") if p["slug"] == "mulesoft" else "", head=f'<div class="detail-logo">{logo_or_name(p)}</div>' if p["logo"] else "")
+    detail(p, PLATFORMS, "iPaaS solutions", "solutions", "iPaaS solutions", "", head=f'<div class="detail-logo">{logo_or_name(p)}</div>' if p["logo"] else "")
 
 # ---------- Partner / Industries / Careers ----------
 partners = ""
@@ -706,6 +730,8 @@ if LIVE:
     shutil.copy(ROOT / "src" / "htaccess.txt", OUT / ".htaccess")
 else:
     (OUT / ".nojekyll").touch()
+if MISSING:
+    print("Original pictures still loaded from acclence.com, save them in docs/assets/img/original/:", ", ".join(sorted(set(MISSING))))
 left = [n for n, on in (("client quotes", len(QUOTES) < 1 or any(q["sample"] for q in QUOTES)), ("leadership team", LEADERSHIP["sample"]), ("phone number", SITE["phone_sample"])) if on]
 if left:
     print(("Left out of the live version, still samples: " if LIVE else "Still samples: ") + ", ".join(left))

@@ -48,6 +48,12 @@ The client quotes, the leadership team and the phone number are samples. They ar
 
 The preview shows samples with a "Sample" label. The live version (`--live`) leaves them out.
 
+## Original diagrams
+
+The diagrams from acclence.com are in `docs/assets/img/original/` as exact copies. Do not redraw or compress them. Their titles and descriptions are in `src/originals.py`.
+
+`websphere.png` still has to be added: open https://acclence.com/images/websphere.png, save it into that folder under the same name, and set its width and height in `src/originals.py`. Until then the page loads it from acclence.com. Do this before the new website replaces the old one.
+
 ## Insights and interactive parts
 
 - Guides, checklist, self-check and the two small examples: `src/insights.py`. To add a guide, copy one entry in `GUIDES` and add its title and description to `SEO` in `src/content.py`.
