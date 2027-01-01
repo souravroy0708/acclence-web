@@ -137,6 +137,17 @@ The preview in `docs/` carries a `noindex` tag on purpose, so it does not compet
 
 Do not publish `docs/` on acclence.com, because Google would remove the site from its results.
 
+## Design version 3
+
+Open `/v3_home/`. Same 27 pages and the same text as version 2, with a film opening and faster motion: words shoot in and leave as a streak while the camera rushes forward, the headline fades over, and slides dissolve into each other. Cards light up in orange under the mouse.
+
+- Opening film: `docs/assets/video/v3-opening.mp4` (`v3-opening-s.mp4` on phones), made with `src/films/render_v3.py`. The films of the other tabs are shared with version 2. They were made for Acclence. No stock footage and nothing from another company's website.
+- Words and their timing: `WORDS` in `src/build_v3.py`. Headlines: `SLIDES` in `src/content.py` and `SECOND_TITLE` in `src/build_v2.py`.
+- Look: `docs/assets/css/v3.css`. Motion: `docs/assets/js/v3.js`.
+- Version 3 uses the styles and films of version 2. Keep `v2.css`, `docs/assets/video/` and `docs/assets/img/v2/` if you remove version 2.
+
+**To rebuild every version after a change, run `python3 src/build_v3.py`.** Use this command from now on: the older ones remove the pages of newer versions.
+
 ## Design version 2
 
 Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in the colours of acclence.com (navy and orange), with moving openings. Version 1 and the current design are not changed by it.
@@ -146,15 +157,15 @@ Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in
 - **Films** for the other tabs and inner pages are in `docs/assets/video/`. They were made for Acclence with `src/films/render.py` and `encode.sh`. No stock footage is used.
 - **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.
 
-To rebuild every version after a change, run `python3 src/build_v2.py`. Use this command from now on: `build.py` and `build_v1.py` alone remove the `v2_` pages.
+To rebuild, run `python3 src/build_v3.py` (see version 3).
 
 ## Design version 1 (for review, next to the current website)
 
 A second design with the same text. Every page exists twice: `/about-us/` is the current design and `/v1_about-us/` is version 1. The homepage of version 1 is `/v1_home/`. The current pages do not link to version 1.
 
-    python3 src/build_v2.py
+    python3 src/build_v3.py
 
-builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v2.py` again. Text still lives in `src/content.py`, so one change updates both designs.
+builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v3.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
 - Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
