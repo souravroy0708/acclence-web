@@ -1,0 +1,75 @@
+# Upload a zip of the website to this repository, and this action does the rest:
+# it unpacks the zip, replaces docs and src, deletes the zip and publishes the site on GitHub Pages.
+# One-time setting: Settings > Pages > Source > GitHub Actions
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+    paths: ["**.zip", "docs/**", ".github/workflows/deploy-zip.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Unpack the zip
+        run: |
+          set -euo pipefail
+          stop() { echo "::error::$1"; exit 1; }
+          mapfile -d '' zips < <(git ls-files -z -- '*.zip')
+          if [ ${#zips[@]} -eq 0 ]; then echo "No zip found. Publishing the docs folder as it is."; exit 0; fi
+
+          # If an older zip is still here, use the newest one
+          newest="" ; newest_time=0
+          for z in "${zips[@]}"; do
+            t=$(git log -1 --format=%ct -- "$z")
+            if [ "$t" -gt "$newest_time" ]; then newest="$z"; newest_time="$t"; fi
+          done
+          echo "Using $newest"
+
+          tmp=$(mktemp -d)
+          unzip -q "$newest" -d "$tmp" || stop "The zip is damaged. Upload it again."
+          [ -z "$(find "$tmp" -type l)" ] || stop "The zip contains links to other files, which is not allowed."
+          index=$(find "$tmp" -maxdepth 4 -path '*/docs/index.html' -not -path '*/__MACOSX/*' | head -n 1)
+          [ -n "$index" ] || stop "The zip has no docs/index.html, so the website was not changed."
+          root=$(dirname "$(dirname "$index")")
+
+          # Replace whole folders, so that deleted pages do not stay behind
+          for d in docs src; do
+            if [ -d "$root/$d" ]; then rm -rf "./$d"; cp -R "$root/$d" "./$d"; fi
+          done
+          for f in README.md .gitignore; do
+            if [ -f "$root/$f" ]; then cp "$root/$f" "./$f"; fi
+          done
+          for z in "${zips[@]}"; do rm -f -- "$z"; done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Update website from $(basename "$newest")"
+          git push origin HEAD:main
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v5
