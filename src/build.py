@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import sys
+from urllib.parse import quote
 from datetime import date
 from html import escape as e
 from pathlib import Path
@@ -15,6 +16,7 @@ from content import (AUTOMATION, BANDS, CASES, CHOOSER, CLIENTS, COMPARE, FAQ, H
 
 from diagrams import ARCHITECTURE, VISUALS
 from originals import ORIGINALS
+from assistant import knowledge
 from insights import CHECKLIST, FRESHNESS, GAP, GAP_BASE, GUIDES, SELF_CHECK, UPDATED
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,6 +39,7 @@ ICONS = {
     "people": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
     "flow": '<rect x="3" y="3" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/><path d="M9 6h5a4 4 0 0 1 4 4v5M15 12l3 3 3-3"/>',
     "shield": '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.9 7.5 9.5 4.4-1.6 7.5-4.9 7.5-9.5V6L12 3ZM8.5 12l2.5 2.5 4.5-5"/>',
+    "up": '<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>',
     "person": '<circle cx="12" cy="8.5" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>',
     "phone": '<path d="M6.500 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2Z"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
@@ -122,10 +125,23 @@ def nav(cur, section):
     return "".join(out)
 
 
+NEW = ' target="_blank" rel="noopener"'
+
+
+def whatsapp(slug=""):
+    """Link that opens a WhatsApp chat with a first message, or "" when there is no number to show."""
+    if not SITE["whatsapp"] or (LIVE and SITE["whatsapp_sample"]):
+        return ""
+    name = next((x["name"] for x in SERVICES + PLATFORMS if x["slug"] == slug), "")
+    text = SITE["whatsapp_topic"].format(topic=name) if name else SITE["whatsapp_text"]
+    return f'https://wa.me/{SITE["whatsapp"]}?text={quote(text)}'
+
+
 def social():
     links = [("facebook", "Acclence on Facebook"), ("twitter", "Acclence on X (Twitter)"),
              ("whatsapp", "Message Acclence on WhatsApp"), ("linkedin", "Acclence on LinkedIn")]
-    return "".join(f'<a href="{e(SITE[k])}" aria-label="{label}">{icon(k)}</a>' for k, label in links if SITE[k])
+    links = [(k, label, whatsapp() if k == "whatsapp" else "" if LIVE and SITE[k] == "#" else SITE[k]) for k, label in links]
+    return "".join(f'<a href="{e(to)}"{NEW if k == "whatsapp" else ""} aria-label="{label}">{icon(k)}</a>' for k, label, to in links if to)
 
 
 def address(slug):
@@ -242,7 +258,10 @@ def page(slug, title, desc, body, section=None):
 <div><h2>Services</h2><ul>{"".join(f'<li><a href="{s["slug"]}.html">{e(s["name"])}</a></li>' for s in SERVICES)}</ul></div>
 <div><h2>iPaaS solutions</h2><ul>{"".join(f'<li><a href="{s["slug"]}.html">{e(s["name"])}</a></li>' for s in PLATFORMS)}</ul></div>
 </div><div class="legal"><div class="wrap">Copyright © <span data-year>2026</span> Acclence</div></div></footer>
+{f"""<aside aria-label="WhatsApp"><a class="wa-open" href="{e(whatsapp(slug))}"{NEW}>{icon("whatsapp")}<span class="sr">Chat with us on WhatsApp</span></a></aside>""" if whatsapp() else ""}
+<a class="to-top" href="#top" hidden>{icon("up")}<span class="sr">Back to top</span></a>
 <script src="assets/js/main.js" defer></script>
+<script src="assets/js/assistant.js" defer></script>
 </body>
 </html>
 """
@@ -694,6 +713,7 @@ for g in GUIDES:
          + closing("Do you want to talk it through?", "Tell us which systems are involved and what you have tried.", topic=g["service"], steps=True), "insights")
 
 # ---------- Contact ----------
+book = f'<a class="btn btn-ghost" href="{e(SITE["booking"])}">Book a meeting</a>' if SITE["booking"] else ""
 opts = "".join(f'<option value="{s["slug"]}">{e(s["name"])}</option>' for s in SERVICES)
 popts = "".join(f'<option value="{s["slug"]}">{e(s["name"])}</option>' for s in PLATFORMS)
 page("contact-us", "Contact us | Acclence", "Contact Acclence in Prosper, Texas, Australia or Bangalore, or send a message about your project.",
@@ -701,16 +721,17 @@ page("contact-us", "Contact us | Acclence", "Contact Acclence in Prosper, Texas,
 <div>{icon("pin")}<dt>Headquarters, North America</dt><dd>{SITE["hq"]}<br><a href="https://www.google.com/maps/search/?api=1&amp;query={SITE["hq"].replace(" ", "+").replace("#", "%23").replace(",", "%2C")}">Open in Google Maps</a></dd></div>
 <div>{icon("pin")}<dt>Australia</dt><dd>{SITE["australia"]}</dd></div>
 <div>{icon("pin")}<dt>Offshore development</dt><dd>{SITE["offshore"]}</dd></div>
-{f"""<div>{icon("phone")}<dt>Phone</dt><dd>{phone(True)}</dd></div>""" if SHOW_PHONE else ""}<div>{icon("mail")}<dt>Email</dt><dd><a href="mailto:{SITE["email"]}">{SITE["email"]}</a><br><a href="mailto:{SITE["hr_email"]}">{SITE["hr_email"]}</a> for careers</dd></div></dl></div>
+{f"""<div>{icon("phone")}<dt>Phone</dt><dd>{phone(True)}</dd></div>""" if SHOW_PHONE else ""}{f"""<div>{icon("whatsapp")}<dt>WhatsApp</dt><dd>+{SITE["whatsapp"][:2]} {SITE["whatsapp"][2:7]} {SITE["whatsapp"][7:]} {SAMPLE if SITE["whatsapp_sample"] else ""}<br><a href="{e(whatsapp())}"{NEW}>Chat on WhatsApp</a></dd></div>""" if whatsapp() else ""}<div>{icon("mail")}<dt>Email</dt><dd><a href="mailto:{SITE["email"]}">{SITE["email"]}</a><br><a href="mailto:{SITE["hr_email"]}">{SITE["hr_email"]}</a> for careers</dd></div></dl></div>
 <div class="form-side"><h2>Send us a message</h2>
-<form id="contact" data-endpoint="{e(SITE["form_endpoint"])}" data-mail="{SITE["email"]}" action="mailto:{SITE["email"]}" method="post" enctype="text/plain">
+<form id="contact" data-endpoint="{e(SITE["form_endpoint"] if SITE["form_key"] else "")}" data-key="{e(SITE["form_key"])}" data-mail="{SITE["email"]}" action="mailto:{SITE["email"]}" method="post" enctype="text/plain">
 <p class="need">All fields are needed unless marked optional.</p>
 <div class="fields"><label>Full name<input name="name" autocomplete="name" required></label>
 <label>Email address<input type="email" name="email" autocomplete="email" required></label>
 <label><span>Phone number <small>(optional)</small></span><input type="tel" name="phone" autocomplete="tel"></label>
 <label>What is it about?<select name="topic"><option value="">General question</option><optgroup label="Services">{opts}</optgroup><optgroup label="iPaaS solutions">{popts}</optgroup></select></label>
 <label class="wide">Message<textarea name="message" rows="6" required></textarea></label></div>
-<button class="btn" type="submit">Send message</button><p class="status" role="status"></p></form></div></div></div>
+<input type="checkbox" name="botcheck" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit">Send message</button>{book}<p class="status" role="status"></p></form></div></div></div>
 <section class="next"><div class="wrap"><div><h2>Helpful to include</h2><ul><li>The systems you use today</li><li>What goes wrong, or takes too long</li><li>Any date you are working towards</li></ul><p>No specification? That is fine. A few sentences are enough.</p></div>
 <div><h2>What happens next</h2><ol><li><strong>We read your message</strong> and reply by email.</li><li><strong>We meet</strong> to talk through your goals, systems and constraints.</li><li><strong>You receive a plan</strong> with our recommended approach, scope and next steps.</li></ol></div></div></section>""")
 
@@ -730,9 +751,13 @@ if LIVE:
     shutil.copy(ROOT / "src" / "htaccess.txt", OUT / ".htaccess")
 else:
     (OUT / ".nojekyll").touch()
+data = dict(knowledge(whatsapp()), endpoint=SITE["form_endpoint"] if SITE["form_key"] else "", key=SITE["form_key"])
+(OUT / "assets" / "js" / "assistant.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+if not SITE["form_key"]:
+    print("Email: no form_key yet, so messages open the visitor's email app.")
 if MISSING:
     print("Original pictures still loaded from acclence.com, save them in docs/assets/img/original/:", ", ".join(sorted(set(MISSING))))
-left = [n for n, on in (("client quotes", len(QUOTES) < 1 or any(q["sample"] for q in QUOTES)), ("leadership team", LEADERSHIP["sample"]), ("phone number", SITE["phone_sample"])) if on]
+left = [n for n, on in (("X link", SITE["twitter"] == "#"), ("WhatsApp number", SITE["whatsapp_sample"]), ("client quotes", len(QUOTES) < 1 or any(q["sample"] for q in QUOTES)), ("leadership team", LEADERSHIP["sample"]), ("phone number", SITE["phone_sample"])) if on]
 if left:
     print(("Left out of the live version, still samples: " if LIVE else "Still samples: ") + ", ".join(left))
 print(f"Built {len(pages)} pages + 404 into {OUT}")

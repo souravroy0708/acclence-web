@@ -751,6 +751,50 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:4px solid var(
 .viewer img{display:block;width:max(100%,var(--w));max-width:none;height:auto;margin:auto}
 .viewer button{position:fixed;z-index:1;top:12px;right:12px;min-height:44px;padding:8px 20px;border:0;background:#263045;color:#fff;font-weight:600;cursor:pointer}
 
+/* Back to top */
+.wa-open{position:fixed;z-index:16;right:162px;bottom:20px;display:grid;place-items:center;width:54px;height:54px;border:1px solid rgb(255 255 255/.35);background:#0b7a4b;color:#fff;box-shadow:0 6px 24px rgb(10 18 35/.3)}
+.wa-open:hover{background:#075e39}
+.wa-open .icon{width:28px;height:28px}
+.to-top{position:fixed;z-index:15;right:20px;bottom:88px;display:grid;place-items:center;width:48px;height:48px;background:var(--navy);color:#fff;border:1px solid rgb(255 255 255/.35);opacity:0;visibility:hidden}
+.to-top.show,.to-top:focus-visible{opacity:1;visibility:visible}
+.to-top .icon{width:22px;height:22px}
+.to-top:hover{background:var(--panel)}
+[data-theme=dark] .to-top{background:#33415c}
+
+/* Assistant */
+.trap{position:absolute!important;left:-9999px}
+.ask-open{position:fixed;z-index:16;right:20px;bottom:20px;width:132px;justify-content:center;white-space:nowrap;display:flex;align-items:center;gap:10px;min-height:54px;padding:0;border:1px solid rgb(255 255 255/.35);background:var(--navy);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 24px rgb(10 18 35/.3)}
+.ask-open:hover{background:var(--panel)}
+.ask-open .icon{width:26px;height:26px}
+.ask-open[hidden],.ask[hidden]{display:none}
+.ask{position:fixed;z-index:30;right:20px;bottom:20px;display:grid;grid-template-rows:auto 1fr auto;width:400px;height:min(640px,calc(100dvh - 40px));background:var(--bg);color:var(--text);border:1px solid var(--dash);box-shadow:0 18px 60px rgb(10 18 35/.35)}
+.ask-head{display:flex;align-items:flex-start;gap:4px;padding:16px 12px 14px 20px;background:var(--navy);color:#fff}
+.ask-head div{flex:1}
+.ask-head h2{font-size:19px;line-height:1.3;letter-spacing:0;color:#fff}
+.ask-head p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:#d5dceb}
+.ask-head button{min-height:44px;padding:0 8px;border:0;background:none;color:#fff;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+.ask :focus-visible{outline-offset:-3px}
+.ask-head :focus-visible{outline-color:#fff}
+.ask-log{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px;font-size:15.5px;line-height:1.55}
+.ask-msg{position:relative;max-width:90%;margin-bottom:12px;padding:12px 16px;background:var(--mist);color:var(--ink)}
+.ask-msg p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.ask-msg strong{display:block;margin-bottom:4px;font-weight:600}
+.ask-msg.me{width:fit-content;margin-left:auto;background:var(--navy);color:#fff}
+.ask-links{margin-top:8px}
+.ask-links a{display:inline-block;padding:6px 0;color:var(--ember);font-weight:600}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.ask-chips button{min-height:44px;padding:8px 14px;border:1.5px solid var(--dash);background:var(--bg);color:var(--ink);font-size:14.5px;font-weight:500;line-height:1.35;text-align:left;cursor:pointer}
+.ask-chips button:hover{border-color:var(--orange)}
+.ask-bar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--rule)}
+.ask-bar label{flex:1}
+.ask-bar input{width:100%;margin:0;font-size:16px}
+.ask-bar .btn{padding-inline:20px}
+.ask-form{display:grid;gap:12px;margin:0 0 16px;padding:16px;border:1px solid var(--rule)}
+.ask-form label{font-size:14.5px}
+.ask-form input,.ask-form textarea{width:100%;font-size:16px}
+.ask-form .status{margin:0}
+[data-theme=dark] .ask-open:not(:hover),[data-theme=dark] .ask-head,[data-theme=dark] .ask-msg.me{background:#33415c}
+
 /* Client quotes, leadership team and phone. "Sample" marks text that still has to be replaced */
 .sample{display:inline-block;padding:2px 9px;border:1.5px dashed currentColor;font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap}
 .quotes{padding-block:var(--gap);background:var(--mist)}
@@ -1035,7 +1079,10 @@ footer a.tel{text-decoration:none}
   .band h1,.band-text{max-width:none}
   .band-text{font-size:17px}
   .demo-btn{width:100%}
-  .demo-say{font-size:17px;min-height:8.5em}
+  .demo-say{font-size:17px;min-height:6.6em}
+  /* Quotes: swipe sideways, so that the page stays short */
+  .quotes ul:not(.n1){display:flex;gap:16px;margin-inline:-20px;padding-inline:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;scrollbar-width:thin}
+  .quotes ul:not(.n1) li{flex:0 0 84%;scroll-snap-align:start}
   .order-card{display:block;padding:20px}
   .order-card dl{margin-top:14px;grid-template-columns:1.2fr 1fr;gap:10px 16px}
   .systems{margin-left:22px}
@@ -1049,6 +1096,10 @@ footer a.tel{text-decoration:none}
   .versus tr{grid-template-columns:1fr;gap:12px}
   .plat-row .wrap,.overview ul,.means ul,.one-case .wrap,.quotes ul,.quotes ul.n2{grid-template-columns:1fr}
   .top-tel{display:none}
+  .ask{inset:auto 0 0 0;width:auto;height:min(600px,88dvh);border-width:1px 0 0}
+  .ask-open{right:14px;bottom:14px;width:118px;min-height:50px}
+  .wa-open{right:140px;bottom:14px;width:50px;height:50px}
+  .to-top{right:14px;bottom:76px}
   .originals.pair{grid-template-columns:1fr}
   .original{padding:16px 12px}
   .guides li{grid-template-columns:32px 1fr;gap:18px;padding:24px 0}
@@ -1089,6 +1140,9 @@ footer a.tel{text-decoration:none}
 /* Comfortable tap targets on touch screens */
 @media (pointer:coarse){
   footer li a{padding:9px 0}
+  .more,.links a,.half a,.about li a,.cases a:not(.btn),.contact a:not(.btn),.match a{display:inline-block;padding-block:10px}
+  .match .more{padding-bottom:0}
+  .ticks li:has(>a)::before{top:calc(.5em + 10px)}
   .band a{padding:8px 0}
   .topbar a{min-height:44px}
 }
@@ -1186,6 +1240,9 @@ footer a.tel{text-decoration:none}
     .read-line{display:block;position:fixed;z-index:21;top:0;left:0;right:0;height:4px;background:var(--orange);transform-origin:0 50%;animation:fill linear both;animation-timeline:scroll()}
   }
 
+  .ask{animation:appear .25s var(--ease-in)}
+  .ask-msg{animation:appear .25s var(--ease-in)}
+
   /* Services: the line is drawn, then each icon sketches itself */
   .motion .line::before,.motion .process li::after{transition:clip-path .9s var(--ease)}
   .motion .line:not(.seen)::before{clip-path:inset(-4px 100% -4px 0)}
@@ -1266,4 +1323,9 @@ footer a.tel{text-decoration:none}
 @keyframes drop{from{opacity:0;transform:translateY(-10px)}}
 @keyframes signal{0%{transform:none;opacity:1}92%{opacity:1}100%{transform:translateX(calc(100% - 64px));opacity:0}}
 @keyframes signal-down{0%{transform:none;opacity:1}92%{opacity:1}100%{transform:translateY(calc(100% - 48px));opacity:0}}
+@media print{
+  .topbar,.site-head,.jump,.closing,.offices,aside,footer,.to-top,.wa-open,.ask-open,.ask,.scenes,.zoom span,.actions,.read-line,.tool-note button{display:none!important}
+  .band{background:none}
+  .original,.project,.tool,tr,li{break-inside:avoid}
+}
 @media print{.motion *,.motion *::before,.motion *::after{animation:none!important;transition:none!important;clip-path:none!important;transform:none!important}}

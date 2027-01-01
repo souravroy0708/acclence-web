@@ -25,6 +25,5 @@ ORIGINALS = {
                   ("jitterbit-design.png", 1024, 471, "Design", "The design screen with a list of connectors, from Autodesk PLM 360 to Siebel."),
                   ("jitterbit-deploy.png", 1024, 471, "Deploy", "Cloud agents connect Salesforce and NetSuite. Secure local agents connect SAP and Oracle behind the firewall. The two agents communicate across the firewall."),
                   ("jitterbit-manage.png", 1024, 471, "Manage", "The activities screen with the operations of today and yesterday, and how many succeeded or failed.")],
-    # Not copied yet. Save https://acclence.com/images/websphere.png into the folder. Until then the preview loads it from the current website
-    "websphere": [("websphere.png", 0, 0, "Cast Iron cloud integration", "The original WebSphere Cast Iron picture from the Acclence website.")],
+    "websphere": [("websphere.png", 737, 339, "WebSphere Cast Iron cloud integration", "IBM WebSphere Cast Iron Cloud Integration in the center. Dashed arrows connect it to cloud applications and on-premise applications on one side, and to consolidated, consistent data on the other.")],
 }

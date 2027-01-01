@@ -247,6 +247,32 @@
     });
   });
 
+  // Client quotes: where they swipe sideways, the arrow keys work too
+  const row = $('.quotes ul');
+  if (row) {
+    const reach = () => { if (row.scrollWidth > row.clientWidth + 1) { row.tabIndex = 0; row.setAttribute('aria-label', 'Client quotes'); } else row.removeAttribute('tabindex'); };
+    reach();
+    addEventListener('resize', reach);
+  }
+
+  // Back to top: appears after two screens, and only while scrolling up, so it does not cover what people read
+  const up = $('.to-top');
+  if (up) {
+    let last = scrollY;
+    up.hidden = false;
+    addEventListener('scroll', () => {
+      const y = scrollY;
+      if (Math.abs(y - last) < 8) return;
+      up.classList.toggle('show', y < last && y > innerHeight * 2);
+      last = y;
+    }, { passive: true });
+    up.addEventListener('click', ev => {
+      ev.preventDefault();
+      scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      $('.brand')?.focus({ preventScroll: true });
+    });
+  }
+
   // Original diagrams open large on the same page. On a phone you can move around in them
   $$('.zoom').forEach(a => a.addEventListener('click', ev => {
     if (!window.HTMLDialogElement || ev.ctrlKey || ev.metaKey) return;
@@ -368,6 +394,23 @@
   }
 
   // Contact form
+  // Email: one sender for the contact form and the assistant. With a key it goes through the form service, otherwise it opens the visitor's email app
+  const send = async ({ name, email, phone, topic, message, from, botcheck }, { endpoint, key, mail }) => {
+    if (botcheck) return 'sent';
+    const subject = `Website enquiry: ${topic}`;
+    if (!endpoint) {
+      const body = `${message}\n\n${name}\n${email}${phone ? '\n' + phone : ''}`;
+      location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return 'app';
+    }
+    const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ access_key: key, subject, from_name: 'Acclence website', name, email, phone: phone || 'Not given', topic, message, sent_from: from }) });
+    const answer = await r.json().catch(() => ({}));
+    if (!r.ok || answer.success === false) throw new Error(r.status);
+    return 'sent';
+  };
+  window.acclence = { send };
+
   const form = $('#contact');
   if (form) {
     const topic = new URLSearchParams(location.search).get('topic');
@@ -377,20 +420,13 @@
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(form));
       const about = form.topic.selectedOptions[0].text;
-      const { endpoint, mail } = form.dataset;
-      if (!endpoint) {
-        const body = `${d.message}\n\n${d.name}\n${d.email}${d.phone ? '\n' + d.phone : ''}`;
-        location.href = `mailto:${mail}?subject=${encodeURIComponent('Website enquiry: ' + about)}&body=${encodeURIComponent(body)}`;
-        status.textContent = `Your email app should now show the message, ready to send. If nothing opened, write to ${mail}.`;
-        return;
-      }
+      const { mail } = form.dataset;
       btn.disabled = true;
       status.textContent = 'Sending your message…';
       try {
-        const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...d, topic: about }) });
-        if (!r.ok) throw new Error(r.status);
-        form.reset();
-        status.textContent = 'Message sent. We will reply by email.';
+        const how = await send({ ...d, topic: about, from: 'Contact form' }, form.dataset);
+        if (how === 'sent') form.reset();
+        status.textContent = how === 'sent' ? 'Message sent. We will reply by email.' : `Your email app should now show the message, ready to send. If nothing opened, write to ${mail}.`;
       } catch {
         status.textContent = `The message was not sent. Check your connection and try again, or write to ${mail}.`;
       }

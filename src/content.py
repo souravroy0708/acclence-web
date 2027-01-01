@@ -16,10 +16,20 @@ SITE = dict(
     facebook="https://www.facebook.com/people/Acclence/61555657457758/",
     # TODO: the live site has no address for this icon. Set to "" to hide it, or replace "#" with the real profile, e.g. "https://x.com/name"
     twitter="#",
-    # TODO: copied from the live site, which has only the country code. Add the full number after 91, digits only, or set to "" to hide it.
-    whatsapp="https://api.whatsapp.com/send?phone=91&text=Hi",
-    # Form service URL (Formspree, your own API...). Empty = the form opens the visitor's email app.
-    form_endpoint="",
+    # WhatsApp: country code and number, digits only. "" hides every WhatsApp button.
+    # SAMPLE: the preview uses this number. The live version leaves WhatsApp out until whatsapp_sample is False
+    whatsapp="918050878479",
+    whatsapp_sample=True,
+    # The message that is already filled in when the chat opens. On service and platform pages the second one is used
+    whatsapp_text="Hello Acclence, I visited your website and would like to talk about a project.",
+    whatsapp_topic="Hello Acclence, I would like to know more about {topic}.",
+    # Email: the contact form and the assistant send messages through Web3Forms (web3forms.com).
+    # Create a free access key there with the address that should receive the messages, and paste it in form_key. The key may be public.
+    # Without a key, the visitor's own email app opens instead.
+    form_endpoint="https://api.web3forms.com/submit",
+    form_key="",
+    # Meeting calendar, for example a Calendly or Microsoft Bookings link. Empty = no "Book a meeting" button.
+    booking="",
 )
 
 # Homepage slides: photo (hero = hero.webp and hero-m.webp), side of the text, heading, text, two buttons

@@ -48,11 +48,37 @@ The client quotes, the leadership team and the phone number are samples. They ar
 
 The preview shows samples with a "Sample" label. The live version (`--live`) leaves them out.
 
+## Publish from a phone
+
+Upload the website zip to the main folder of the repository. The action in `.github/workflows/deploy-zip.yml` unpacks it, replaces `docs` and `src`, deletes the zip and publishes the site. In Settings > Pages, the source must be GitHub Actions.
+
 ## Original diagrams
 
 The diagrams from acclence.com are in `docs/assets/img/original/` as exact copies. Do not redraw or compress them. Their titles and descriptions are in `src/originals.py`.
 
-`websphere.png` still has to be added: open https://acclence.com/images/websphere.png, save it into that folder under the same name, and set its width and height in `src/originals.py`. Until then the page loads it from acclence.com. Do this before the new website replaces the old one.
+## WhatsApp and social links
+
+In `SITE` (`src/content.py`):
+
+- `whatsapp`: country code and number, digits only. It is a sample now. Put in the final number, then set `whatsapp_sample=False`. Until then the live version leaves WhatsApp out.
+- `whatsapp_text` and `whatsapp_topic`: the message that is filled in when the chat opens.
+- `twitter` is still `#`. The live version leaves the X icon out until it has a link.
+
+## Email
+
+The contact form and the assistant share one sender. To switch it on:
+
+1. Open https://web3forms.com and create a free access key with the address that should receive the messages.
+2. In `src/content.py`, paste it into `form_key`. The key may be public, so it is safe in this repository.
+3. Run `python3 src/build.py`, publish, and send yourself a test message.
+
+Without a key, the visitor's own email app opens with the message filled in. To use another service, change `form_endpoint` as well.
+
+`booking` adds a "Book a meeting" button to the contact page and the assistant. Use a Calendly or Microsoft Bookings link.
+
+## Assistant
+
+"Ask us" answers from the website's own content. It is not connected to an AI service. Its answers are collected from `src/content.py`, `src/insights.py` and the extra questions in `EXTRA` in `src/assistant.py`. When it does not know an answer, it offers to send the question to the team. The conversation stays in the visitor's browser until the tab is closed, unless they send a message.
 
 ## Insights and interactive parts
 
