@@ -147,7 +147,20 @@ Open `/v3_home/`. Same 27 pages and the same text as version 2, with a film open
 - Look: `docs/assets/css/v3.css`. Motion: `docs/assets/js/v3.js`.
 - Version 3 uses the styles and films of version 2. Keep `v2.css`, `docs/assets/video/` and `docs/assets/img/v2/` if you remove version 2.
 
-**To rebuild every version after a change, run `python3 src/build_v3.py`.** Use this command from now on: the older ones remove the pages of newer versions.
+## Design version 4
+
+Open `/v4_home/`. Same 27 pages and the same text, with a real-time 3D world. Nothing is a film: the visitor's own computer draws it live.
+
+- **Motion idea: one world you fly through.** Six systems stand on separate islands. Bridges build themselves, data crosses, and the scroll flies the camera to five places: integration, monitoring (a drone repairs a fault), results (scanned papers become data for three systems), nine platforms, and a book from which the whole world stands up. "Play the tour" does the flight alone.
+- Light version = day, dark version = night with lit windows.
+- Every inner page has its own 3D scene at the top. It follows the mouse and can be turned by pulling. The cards carry small models. Below, cards and headings stand up like paper in a pop-up book.
+- Models, camera and events: `src/v4/*.js` (`models.js` has the islands, `world.js` the places, events and camera stops). All models are made in code for Acclence; no bought or borrowed 3D files. After a change there, run `src/v4/build.sh`. It makes `docs/assets/js/v4-world.js` and needs Node once.
+- Uses three.js (MIT License), stored in the site. Nothing loads from another server.
+- Which scene a page gets: `TOP` in `src/build_v4.py`. Look: `docs/assets/css/v4.css`. Motion and controls: `docs/assets/js/v4.js`.
+- Browsers without 3D, slow computers, "reduce motion" and data saving get photos of the same scenes (`docs/assets/img/v4/`) with tabs. A slow computer first gets a simpler picture, then the photos.
+- The chat opens by itself after the tour, so it never covers the scene.
+
+**To rebuild every version after a change, run `python3 src/build_v4.py`.** Use this command from now on: the older ones remove the pages of newer versions.
 
 ## Design version 2
 
@@ -158,15 +171,15 @@ Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in
 - **If a computer is too slow or has no WebGL**, films play instead. Visitors who ask their device for less motion see finished pictures without movement.
 - **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.
 
-To rebuild, run `python3 src/build_v3.py` (see version 3).
+To rebuild, run `python3 src/build_v4.py` (see version 4).
 
 ## Design version 1 (for review, next to the current website)
 
 A second design with the same text. Every page exists twice: `/about-us/` is the current design and `/v1_about-us/` is version 1. The homepage of version 1 is `/v1_home/`. The current pages do not link to version 1.
 
-    python3 src/build_v3.py
+    python3 src/build_v4.py
 
-builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v3.py` again. Text still lives in `src/content.py`, so one change updates both designs.
+builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v4.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
 - Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`. The first scene starts as a tangle, then the connection forms and the lines fall into order. The lines also give way to the mouse. **Motion idea: one line.** The same line draws the circles around the figures, joins the four steps, draws the outlines of the cards and the headings, and draws the subject of every service page in one stroke.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
