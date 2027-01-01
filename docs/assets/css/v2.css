@@ -868,3 +868,11 @@
 @media (max-width:700px){.v2 .xhero .slides .wrap{padding-top:286px}.reel,.dust{height:360px}}
 .v2 .hero-text .titles>p{max-width:11.5em}
 @media (max-width:360px){.v2 .actions .btn{max-width:100%;padding-inline:20px;white-space:normal;text-align:center}}
+.live-names b{transition:color .3s}
+.live-names b.on{color:#ffb877}
+/* depth in version 2 only: version 3 has its own */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .v2:not(.v3) .reel video{scale:1.035;translate:calc(var(--mx,0)*-14px) calc(var(--my,0)*-8px);transform-origin:62% 52%}
+  .v2:not(.v3) .dust{translate:calc(var(--mx,0)*16px) calc(var(--my,0)*10px)}
+  .v2:not(.v3) :is(.orbit,.hero-nums){translate:calc(var(--mx,0)*12px) calc(var(--my,0)*8px)}
+}

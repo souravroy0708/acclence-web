@@ -152,7 +152,7 @@ Open `/v3_home/`. Same 27 pages and the same text as version 2, with a film open
 
 Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in the colours of acclence.com (navy and orange), with moving openings. Version 1 and the current design are not changed by it.
 
-- **Homepage opening** (`docs/assets/js/v2-opening.js`): about 32,000 points of light (15,000 on phones) stand for a company's data. They start as six separate systems, flow together and build the Acclence "A". It is drawn live in the browser, so it follows the mouse and sends out a wave on a click. The system names are in `SYSTEMS` in `src/build_v2.py`.
+- **Homepage opening** (`docs/assets/js/v2-opening.js`): about 42,000 points of light (18,000 on phones) stand for a company's data. They start as six separate systems, flow together and build the Acclence "A". It is drawn live in the browser, so it follows the mouse and sends out a wave on a click. When the sign is complete, light runs out to the systems, and each one answers in turn. The system names are in `SYSTEMS` in `src/build_v2.py`.
 - **If a computer is too slow or has no WebGL**, the film `opening.mp4` plays there instead. Visitors who ask their device for less motion see the finished sign, without movement.
 - **Films** for the other tabs and inner pages are in `docs/assets/video/`. They were made for Acclence with `src/films/render.py` and `encode.sh`. No stock footage is used.
 - **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.

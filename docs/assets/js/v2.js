@@ -23,7 +23,7 @@
     hero.classList.toggle('is-live', !!live);
     board.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (live) useFilm(); });
     const scene = t => {
-      titles.classList.toggle('second', t >= Number(titles.dataset.second));
+      titles.classList.toggle('second', t >= (live ? 9.9 : Number(titles.dataset.second)));
       words.forEach(w => { w.classList.toggle('in', t >= Number(w.dataset.from) && t < Number(w.dataset.to)); w.classList.toggle('gone', t >= Number(w.dataset.to)); });
     };
     const tick = time => {
@@ -33,6 +33,7 @@
         if (f.currentTime > pos + .001 || f.ended) { pos = f.ended ? length : f.currentTime; stuck = 0; } else if ((stuck += dt) > 5) silent = true;
       } else pos += dt;
       if (now === 0) scene(pos);
+      else f.style.transform = `scale(${(1.035 + .035 * Math.sin(Math.min(1, pos / length) * Math.PI - Math.PI / 2)).toFixed(4)})`;   // slow camera move
       if (live && (now === 0 || gone < 1)) {
         gone = now === 0 ? 0 : Math.min(1, gone + dt / .9);
         const scrolled = Math.min(1, Math.max(0, scrollY / (hero.offsetHeight * .9)));
@@ -84,6 +85,20 @@
     });
     calm.addEventListener('change', () => { if (calm.matches) setPaused(true); });
     show(0); setPaused(paused);
+
+    // depth: film, sparks and cards move by different amounts when the mouse moves
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches && !calm.matches) {
+      const eye = { x: 0, y: 0, tx: 0, ty: 0 };
+      let moving = 0;
+      const follow = () => {
+        eye.x += (eye.tx - eye.x) * .06; eye.y += (eye.ty - eye.y) * .06;
+        hero.style.setProperty('--mx', eye.x.toFixed(4)); hero.style.setProperty('--my', eye.y.toFixed(4));
+        moving = Math.abs(eye.tx - eye.x) + Math.abs(eye.ty - eye.y) > .002 ? requestAnimationFrame(follow) : 0;
+      };
+      const look = (x, y) => { if (paused) return; eye.tx = x; eye.ty = y; if (!moving) moving = requestAnimationFrame(follow); };
+      hero.addEventListener('pointermove', ev => look(ev.clientX / innerWidth * 2 - 1, ev.clientY / innerHeight * 2 - 1), { passive: true });
+      hero.addEventListener('pointerleave', () => look(0, 0));
+    }
 
     // sparks that drift across every film
     const c = $('.dust', hero), g = c.getContext('2d'), R = seeded(77);

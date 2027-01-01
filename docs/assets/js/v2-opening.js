@@ -1,4 +1,4 @@
-// Version 2 homepage opening. About 30,000 points of light stand for a company's data.
+// Version 2 homepage opening. About 42,000 points of light stand for a company's data.
 // They begin as six separate systems, flow together and build the Acclence "A". Six live connections stay.
 // Drawn in the visitor's browser with WebGL, so it reacts to the mouse. Without WebGL the film plays instead (see v2.js).
 window.AcclenceOpening = (canvas, labels, host) => {
@@ -21,7 +21,7 @@ window.AcclenceOpening = (canvas, labels, host) => {
       // more points along the outline keep the edge sharp
       const edge = [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, b]) => !pen.isPointInPath(sign[k], x + a, y + b));
       if (!edge && R() < .46) continue;
-      return { p: [(x - 284) / 355, (352 - y) / 355, R() < .5 ? .075 : R() < .6 ? -.075 : span(-.075, .075)], k, high: (633 - y) / 565 };
+      return { p: [(x - 284) / 355, (352 - y) / 355, R() < .6 ? .03 : span(-.03, .03)], k, high: (633 - y) / 565 };
     }
   };
   const box = (w, h, d) => {
@@ -48,21 +48,22 @@ window.AcclenceOpening = (canvas, labels, host) => {
       return f < .62 ? box(.115, .215, .016) : f < .72 ? [span(-.035, .035), .185, .02] : f < .8 ? [.018 * Math.cos(a), -.182 + .018 * Math.sin(a), .02] : [-.05 + Math.floor(R() * 3) * .05 + span(-.016, .016), .1 - Math.floor(R() * 4) * .065 + span(-.016, .016), .02];
     },
     () => { // warehouse: walls, a pitched roof and a wide door
-      const f = R(), z = R() < .4 ? (R() < .5 ? -.15 : .15) : span(-.15, .15), x = span(-.2, .2);
-      if (f < .42) { const q = box(.2, .09, .15); return [q[0], q[1] - .1, q[2]]; }
-      if (f < .74) return [x, .13 - Math.abs(x) * .7, z];
-      if (f < .8) return [0, .13, span(-.15, .15)];
-      return [span(-.1, .1), -.19 + Math.floor(R() * 5) * .032, .152];
+      const f = R(), z = R() < .4 ? (R() < .5 ? -.13 : .13) : span(-.13, .13), x = span(-.17, .17);
+      if (f < .42) { const q = box(.17, .085, .13); return [q[0], q[1] - .1, q[2]]; }
+      if (f < .74) return [x, .12 - Math.abs(x) * .75, z];
+      if (f < .8) return [0, .12, span(-.13, .13)];
+      return [span(-.09, .09), -.18 + Math.floor(R() * 5) * .03, .132];
     },
     () => R() < .6 ? box(.13, .21, .11) : [span(-.1, .1), -.15 + Math.floor(R() * 7) * .05, .11],       // mainframe
   ];
-  const homes = [[-.98, .7, -.15], [1.02, .74, .1], [-1.24, -.08, .22], [1.28, .02, -.2], [-.86, -.84, .12], [1.0, -.76, .2]];
-  const phone = matchMedia('(max-width:700px)').matches, total = phone ? 15000 : 32000, STRIDE = 16, data = new Float32Array(total * STRIDE);
+  const homes = [[-.98, .7, -.15], [1.02, .74, .1], [-1.24, -.08, .22], [1.28, .02, -.2], [-1.17, -.84, .1], [1.0, -.76, .2]];
+  const bend = [-.42, .42, -.34, .34, -.3, .36];   // which way the line of each system curves, away from its name
+  const phone = matchMedia('(max-width:700px)').matches, total = phone ? 18000 : 42000, STRIDE = 16, data = new Float32Array(total * STRIDE);
   for (let i = 0; i < total; i++) {
-    const n = i % 6, m = mark(), s = shapes[n](), f = (i * .61803) % 1, kind = f < .7 ? 0 : f < .89 ? 1 : 2;   // 0 builds the sign, 1 stays in its system, 2 keeps flowing
-    const turn = n * 1.3 + .5, c = Math.cos(turn) * .55, q = Math.sin(.6) * (n % 2 ? -1 : 1), flat = n === 2 || n === 3;
+    const n = i % 6, m = mark(), s = shapes[n](), f = (i * .61803) % 1, kind = f < .74 ? 0 : f < .91 ? 1 : 2;   // 0 builds the sign, 1 stays in its system, 2 keeps flowing
+    const c = bend[n], q = Math.sin(.6) * (n % 2 ? -1 : 1), flat = n === 2 || n === 3;
     const x = s[0] * Math.cos(q) + s[2] * Math.sin(q), z = s[2] * Math.cos(q) - s[0] * Math.sin(q), tip = flat ? .05 : .3;
-    data.set([...m.p, kind, x, s[1] * Math.cos(tip) - z * Math.sin(tip), z * Math.cos(tip) + s[1] * Math.sin(tip), m.k, ...homes[n], c, R(), R(), R(), m.high], i * STRIDE);
+    data.set([...m.p, kind, x, s[1] * Math.cos(tip) - z * Math.sin(tip), z * Math.cos(tip) + s[1] * Math.sin(tip), m.k + n * 2, ...homes[n], c, R(), R(), R(), m.high], i * STRIDE);
   }
 
   // ---- The movement, worked out on the graphics card ----
@@ -70,16 +71,22 @@ window.AcclenceOpening = (canvas, labels, host) => {
 precision highp float;
 attribute vec4 aMark,aShape,aHome,aRand;
 uniform float T,uWide,uUnit,uDpr,uLeave,uPower;uniform vec2 uRes,uMid,uTilt;uniform vec3 uBlast;uniform vec4 uMouse;
-varying vec3 vCol;varying float vA,vHot;
+varying vec3 vCol;varying float vA,vHot,vSoft;
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
 vec3 bez(vec3 a,vec3 b,vec3 c,vec3 d,float u){float v=1.-u;return v*v*v*a+3.*v*v*u*b+3.*v*u*u*c+u*u*u*d;}
 vec3 turnY(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);}
 void main(){
-  float kind=aMark.w,leg=aShape.w,high=aRand.w;vec3 r=aRand.xyz,j=r-.5;
+  float kind=aMark.w,leg=mod(aShape.w,2.),who=floor(aShape.w*.5+.01),high=aRand.w;vec3 r=aRand.xyz,j=r-.5;
   vec3 home=aHome.xyz;home.x*=uWide;home.y+=sin(T*.7+home.x*3.)*.022;
   vec3 isl=home+turnY(aShape.xyz,sin(T*.5+home.y*4.)*.28);
-  float swing=ss(.4,1.4,T)*(.1+.34*sin((T-7.)*.42));
-  vec3 m=turnY(aMark.xyz,swing);
+  float swing=ss(1.,2.2,T)*(.1+.34*sin((T-7.)*.42));
+  // the sign draws itself together before it breaks apart, and settles with a small bounce when it is complete
+  float done=max(T-10.1,0.);
+  float pull=1.-.10*ss(.35,.95,T)*(1.-ss(1.5,3.,T))+.07*exp(-done*3.2)*sin(done*10.)*step(10.1,T);
+  vec3 m=turnY(aMark.xyz*pull,swing);
+  // in sync: one system after the other receives an answer from the centre
+  float beat=mod(T-11.3-who*.45,2.7),turnOn=step(11.3+who*.45,T);
+  float answer=turnOn*exp(-pow((beat-.62)*5.,2.));
   vec3 side=normalize(vec3(-home.y,home.x,0.));
   vec3 c1=home*.66+side*aHome.w*.9+vec3(0.,0.,.5)+j*.05;
   vec3 cold=mix(vec3(.40,.50,.74),vec3(.80,.87,1.),r.y*r.y);
@@ -87,7 +94,7 @@ void main(){
   warm=mix(warm,vec3(.93,.95,1.),leg);
   vec3 p,col;float a=1.,hot=0.,size=1.;
   if(kind<.5){
-    float out1=1.-pow(1.-clamp((T-.55-r.x*.45)/1.25,0.,1.),3.);
+    float out1=1.-pow(1.-clamp((T-.95-r.x*.4)/1.15,0.,1.),3.);
     float go=4.1+clamp(high,0.,1.)*3.3+r.z*.9,u=clamp((T-go)/1.9,0.,1.);u=u*u*(3.-2.*u);
     vec3 first=mix(m,isl,out1)+side*sin(out1*3.14159)*.35*aHome.w+vec3(0.,0.,sin(out1*3.14159)*.7*r.y);
     vec3 c2=m*.55+side*aHome.w*.35+vec3(0.,0.,.25)+j*.05;
@@ -98,19 +105,20 @@ void main(){
     float band=aMark.x*.75+aMark.y*.5,sweep=mod(T-10.2,4.2)*1.25-1.5;
     hot+=exp(-pow((band-sweep)*6.,2.))*step(10.2,T)*.9;
     a=mix(mix(.34,.62,r.y),mix(.62,.95,r.z),inMark);
-    p+=inMark*vec3(j.x,j.y,j.z)*.012*sin(T*1.3+r.z*40.);
-    size=mix(1.,1.12,inMark);
+    p+=inMark*vec3(j.x,j.y,j.z)*.007*sin(T*1.3+r.z*40.);
+    size=mix(1.,.98,inMark);
   }else if(kind<1.5){
-    p=isl;col=cold;float on=ss(7.,10.,T);
-    a=ss(.9,1.9,T)*mix(.46,.85,r.y);col=mix(col,vec3(1.,.80,.64),on*.6);hot=on*.18;
-    p+=j*.5*(1.-ss(.8,1.9,T));
+    p=home+(isl-home)*(1.+.13*answer);col=cold;float on=ss(7.,10.,T);
+    a=ss(1.3,2.2,T)*mix(.46,.85,r.y);col=mix(col,vec3(1.,.80,.64),on*.6);hot=on*.18+answer*.75;a=min(1.,a+answer*.3);col=mix(col,vec3(1.,.62,.30),answer*.7);
+    p+=j*.5*(1.-ss(1.2,2.2,T));
   }else{
     // a thin thread from every system, with parcels of data travelling along it
     float parcel=step(.34,r.y),u=mix(r.x,fract(T*.15+floor(r.x*5.)/5.+r.z*.05),parcel);
     vec3 goal=vec3(home.xy*vec2(.36,.44),.1);goal.x-=.06;
     p=bez(home*.86,c1-j*.05,goal*1.3+side*aHome.w*.35,goal,u)+j*mix(.008,.03,parcel);
     col=mix(cold,vec3(1.,.44,.12),ss(.0,.3,u));
-    a=ss(5.4,7.6,T)*ss(0.,.1,u)*(1.-ss(.86,1.,u))*mix(.5,.6,parcel);hot=parcel*.08;size=mix(.7,1.2,parcel);
+    a=ss(5.4,7.6,T)*ss(0.,.1,u)*(1.-ss(.86,1.,u))*mix(.5,.6,parcel);hot=parcel*.08;
+    float way=exp(-pow((u-(1.-beat/.62))*9.,2.))*turnOn*step(beat,.75);hot+=way*1.1;a=min(1.,a+way*.7*ss(0.,.06,u));size=mix(.7,1.2,parcel);
   }
   // leaving: everything flies past the viewer
   float L=uLeave*uLeave;
@@ -119,21 +127,23 @@ void main(){
   p=turnY(p,uTilt.x);float cy=cos(uTilt.y),sy=sin(uTilt.y);p=vec3(p.x,cy*p.y-sy*p.z,cy*p.z+sy*p.y);
   float persp=3.4/max(.35,3.4-p.z);vec2 s=p.xy*persp;
   // points make room for the mouse, and a click sends a wave through them
-  vec2 d=s-uMouse.xy;float near=exp(-dot(d,d)*13.)*uMouse.z;
-  s+=normalize(d+1e-4)*near*.16+vec2(-d.y,d.x)*near*.55;hot+=near*.55;
+  vec2 d=s-uMouse.xy;float near=exp(-dot(d,d)*30.)*uMouse.z;
+  s+=normalize(d+1e-4)*near*.085+vec2(-d.y,d.x)*near*.35;hot+=near*.55;
   vec2 e=s-uBlast.xy;float q=length(e),ring=exp(-pow((q-uBlast.z*1.7)*5.5,2.))*exp(-uBlast.z*1.9)*step(0.,uBlast.z);
-  s+=normalize(e+1e-4)*ring*.24;hot+=ring*.9;
+  s+=normalize(e+1e-4)*ring*uMouse.w;hot+=ring*.9;
   vec2 px=uMid+vec2(s.x,-s.y)*uUnit;
   gl_Position=vec4(px.x/uRes.x*2.-1.,1.-px.y/uRes.y*2.,0.,1.);
   float big=step(.985,r.z)*step(.4,kind+step(.5,r.x));
-  gl_PointSize=(1.9+r.y*1.5+big*5.)*size*persp*(.72+.28*uUnit/240.)*uDpr*(1.+hot*.5)*1.5;
-  vCol=col;vA=a*uPower*(1.-big*.45);vHot=hot;
+  // points that fly close to the viewer, or far behind, are out of focus
+  float soft=clamp(abs(p.z)*1.5-.45,0.,1.3)*(1.-step(.5,kind)*.6);
+  gl_PointSize=(1.9+r.y*1.5+big*5.)*size*persp*(.72+.28*uUnit/240.)*uDpr*(1.+hot*.5)*(1.+soft*1.5)*1.5;
+  vCol=col;vA=a*uPower*(1.-big*.45)/(1.+soft*2.2);vHot=hot;vSoft=soft;
 }`;
   const fragment = `
-precision mediump float;varying vec3 vCol;varying float vA,vHot;
+precision mediump float;varying vec3 vCol;varying float vA,vHot,vSoft;
 void main(){
   float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
-  float core=1.-smoothstep(.18,.62,d),halo=pow(1.-d,2.)*.4,k=(core+halo)*vA;
+  float core=1.-smoothstep(mix(.22,.0,min(vSoft,1.)),mix(.58,.95,min(vSoft,1.)),d),halo=pow(1.-d,2.)*.4,k=(core+halo)*vA;
   vec3 c=mix(vCol,vec3(1.,.95,.86),clamp(vHot*core*.75,0.,.9));
   gl_FragColor=vec4(c*k*(1.+vHot*.5),k*.62);
 }`;
@@ -156,15 +166,16 @@ void main(){
     const text = host.querySelector('.hero-text').getBoundingClientRect(), para = host.querySelector('.hero-text>p').getBoundingClientRect(), wrap = host.querySelector('.slides .wrap').getBoundingClientRect();
     if (text.top - b.top > 200) {
       const tall = text.top - b.top - 12;
-      unit = Math.min(tall / 2.28, w / 2.7); wide = Math.min(1.5, Math.max(.85, (w / 2 - (w > 700 ? 14 : 34)) / unit - .24) / 1.28); mid = [w / 2, 8 + tall * .46];
+      unit = Math.min((tall - 16) / 2.34, w / 2.7); wide = Math.min(1.5, Math.max(.85, (w / 2 - (w > 700 ? 14 : 34)) / unit - .24) / 1.28); mid = [w / 2, Math.max(4 + unit * 1.08, tall * .46)];
     } else {
-      const left = Math.max(para.right, text.left + 300) - b.left + 22, right = Math.min(w - 14, wrap.right - b.left + 14), side = right - left, tall = h - 112;
+      const words = [...host.querySelectorAll('.titles .rise')].map(x => x.getBoundingClientRect().right);
+      const left = Math.max(para.right, text.left + 300, ...words) - b.left + 26, right = Math.min(w - 14, wrap.right - b.left + 14), side = right - left, tall = h - 112;
       unit = Math.min(tall / 2.34, side / 2.62); wide = Math.min(1.12, Math.max(.84, (side / 2 / unit - .24) / 1.28)); mid = [left + side / 2, 6 + tall * .475];
     }
   };
 
   // ---- Mouse and touch ----
-  const mouse = { x: 9, y: 9, on: 0, want: 0, tx: 0, ty: 0, gx: 0, gy: 0 }, blast = { x: 0, y: 0, age: -1 };
+  const mouse = { x: 9, y: 9, on: 0, want: 0, tx: 0, ty: 0, gx: 0, gy: 0 }, blast = { x: 0, y: 0, age: -1, push: .13 };
   const place = ev => { const b = canvas.getBoundingClientRect(); return [(ev.clientX - b.left - mid[0]) / unit, -(ev.clientY - b.top - mid[1]) / unit]; };
   host.addEventListener('pointermove', ev => {
     const [x, y] = place(ev);
@@ -174,11 +185,11 @@ void main(){
   }, { passive: true });
   host.addEventListener('pointerleave', () => { mouse.want = 0; mouse.gx = mouse.gy = 0; });
   ['pointerup', 'pointercancel'].forEach(n => host.addEventListener(n, ev => { if (ev.pointerType !== 'mouse') mouse.want = 0; }));
-  host.addEventListener('click', ev => { if (!ev.detail || ev.target.closest('a,button')) return; [blast.x, blast.y] = place(ev); blast.age = 0; });
+  host.addEventListener('click', ev => { if (!ev.detail || ev.target.closest('a,button')) return; [blast.x, blast.y] = place(ev); blast.age = 0; blast.push = .13; });
 
   const names = [...labels.children], drop = [.25, .36, .29, .34, .33, .37];
   const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  let slow = 0, frames = 0;
+  let slow = 0, frames = -12;   // the first pictures, while the page still loads, do not count
   const sizes = new ResizeObserver(() => { fit(); api.draw(api.time, 0, api.leave); });
   sizes.observe(canvas); sizes.observe(host.querySelector('.hero-text'));
 
@@ -188,6 +199,8 @@ void main(){
     draw(t, dt, leave = 0) {
       api.time = t; api.leave = leave;
       if (!w || gl.isContextLost()) return;
+      // the moment the sign is complete: a wave runs out to all six systems
+      if (dt > 0 && dt < .5 && t >= 10.1 && t - dt < 10.1) { blast.x = blast.y = 0; blast.age = 0; blast.push = .012; }   // light only: the logo keeps its shape
       const k = 1 - Math.exp(-dt * 7);
       mouse.on += (mouse.want - mouse.on) * k; mouse.x += ((mouse.px ?? 9) - mouse.x) * (1 - Math.exp(-dt * 12)); mouse.y += ((mouse.py ?? 9) - mouse.y) * (1 - Math.exp(-dt * 12));
       mouse.tx += (mouse.gx - mouse.tx) * k * .5; mouse.ty += (mouse.gy - mouse.ty) * k * .5;
@@ -195,18 +208,25 @@ void main(){
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(U.T, t); gl.uniform1f(U.uWide, wide); gl.uniform1f(U.uUnit, unit); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uLeave, leave); gl.uniform1f(U.uPower, count < total ? 1.15 : 1);
       gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uMid, ...mid); gl.uniform2f(U.uTilt, mouse.tx, mouse.ty);
-      gl.uniform3f(U.uBlast, blast.x, blast.y, blast.age); gl.uniform4f(U.uMouse, mouse.x, mouse.y, mouse.on, 0);
+      gl.uniform3f(U.uBlast, blast.x, blast.y, blast.age); gl.uniform4f(U.uMouse, mouse.x, mouse.y, mouse.on, blast.push);
       gl.drawArrays(gl.POINTS, 0, count);
       // names under the six systems, and the warm light behind the finished sign
-      const show = smooth(1.7, 2.5, t) * (1 - smooth(0, .3, leave)), cx = Math.cos(mouse.tx), sx = Math.sin(mouse.tx), cy = Math.cos(mouse.ty), sy = Math.sin(mouse.ty);
+      const show = smooth(1.9, 2.7, t) * (1 - smooth(0, .3, leave)), cx = Math.cos(mouse.tx), sx = Math.sin(mouse.tx), cy = Math.cos(mouse.ty), sy = Math.sin(mouse.ty);
       names.forEach((n, i) => {
         const [a0, b0, c0] = homes[i], a = a0 * wide, b = b0 - drop[i], x = cx * a + sx * c0, z = cx * c0 - sx * a, y = cy * b - sy * z, q = 3.4 / (3.4 - cy * z - sy * b);
-        n.style.transform = `translate(-50%,-50%) translate(${(mid[0] + x * q * unit).toFixed(1)}px,${(mid[1] - y * q * unit + 7).toFixed(1)}px)`; n.style.opacity = show;
+        n.style.transform = `translate(-50%,-50%) translate(${(mid[0] + x * q * unit).toFixed(1)}px,${(mid[1] - y * q * unit + 7).toFixed(1)}px)`; n.style.opacity = show; const beat = (t - 11.3 - i * .45) % 2.7; n.classList.toggle('on', t > 11.3 + i * .45 && beat > .45 && beat < 1.15);
       });
-      host.style.setProperty('--glow', (Math.max(1 - smooth(.5, 1.5, t), smooth(6.5, 10.5, t)) * (1 - smooth(0, .6, leave))).toFixed(3));
+      host.style.setProperty('--glow', (Math.max(1 - smooth(.9, 1.8, t), smooth(6.5, 10.5, t)) * (1 - smooth(0, .6, leave))).toFixed(3));
       host.style.setProperty('--gx', `${mid[0].toFixed(0)}px`); host.style.setProperty('--gy', `${mid[1].toFixed(0)}px`); host.style.setProperty('--gr', `${(unit * 1.5).toFixed(0)}px`);
       // slower computers: first a smaller picture, then fewer points, then the film
-      if (dt > 0 && dt < .099) { slow += dt; if (++frames === 50) { const mean = slow / frames; slow = frames = 0; if (mean > .026) { if (limit > 1) { limit = 1; fit(); } else if (count === total) count = Math.round(total * .55); else if (mean > .045) api.heavy = true; } } } else if (dt >= .099 && ++slow > 40) api.heavy = true;
+      if (dt > 0 && ++frames > 0) {
+        slow += dt;
+        if (frames === 24) {
+          const mean = slow / frames; slow = frames = 0;
+          if (mean > .08) api.heavy = true;
+          else if (mean > .026) { if (limit > 1 && devicePixelRatio > 1) { limit = 1; fit(); } else if (count === total) count = Math.round(total * .5); else if (mean > .045) api.heavy = true; }
+        }
+      }
     },
   };
   fit();
