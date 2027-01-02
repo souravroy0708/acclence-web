@@ -180,7 +180,18 @@ Open `/v5_home/`. Same 27 pages and the same text, with a real-time 3D world. No
 - Browsers without 3D, slow computers, "reduce motion" and data saving get photos of the same scenes (`docs/assets/img/v5/`) with tabs. A slow computer first gets a simpler picture, then the photos.
 - The chat opens by itself after the tour, so it never covers the scene.
 
-**To rebuild every version after a change, run `python3 src/build_v5.py`.** Use this command from now on: the older ones remove the pages of newer versions.
+**To rebuild every version after a change, run `python3 src/build_v6.py`.** Use this command from now on: the older ones remove the pages of newer versions.
+
+## Design version 6: "Show me my systems"
+
+Open `/v6_home/`. Built by `python3 src/build_v6.py`, which is now the script that builds everything (base, then versions 1 to 6).
+
+- **The bay (opening).** The visitor picks systems, each one rises from the sea as an island, the Acclence sign joins them and the sun rises. The page then shows how Acclence would connect them, platforms that could fit and the closest project. "Discuss this setup" writes the systems and a link into the contact form. The link (`/v6_home/?systems=sap,excel`) opens the same picture for the team.
+- **To change systems, sentences or platform rules:** edit `SYSTEMS`, `HOW`, `PLATFORMS`, `PROJECTS` and `EXAMPLES` at the top of `src/build_v6.py`, then build again. They only use facts that are already on the website.
+- **The marble run.** It is fixed to the page and built around the real text and cards (`src/v6/run.js`, `src/v6/lay.js`). The figures are real balls: 35 projects are 35 balls. If a figure changes on the homepage, the number of balls follows.
+- **Other pages** are calm on purpose, with a still sky and no 3D.
+- **3D code:** `src/v6/*.js`, joined into `docs/assets/js/v6-world.js` with `src/v6/build.sh`. Page script: `docs/assets/js/v6.js`. Styles: `docs/assets/css/v6.css`. Fallback pictures: `docs/assets/img/v6/`.
+- Without WebGL, or on a slow computer, the same systems appear as a simple drawing. With "less motion" switched on, nothing moves.
 
 ## Design version 2
 
@@ -196,15 +207,15 @@ Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in
 - **If a computer is too slow or has no WebGL**, films play instead. Visitors who ask their device for less motion see finished pictures without movement.
 - **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.
 
-To rebuild, run `python3 src/build_v5.py` (see version 5).
+To rebuild, run `python3 src/build_v6.py` (see version 6).
 
 ## Design version 1 (for review, next to the current website)
 
 A second design with the same text. Every page exists twice: `/about-us/` is the current design and `/v1_about-us/` is version 1. The homepage of version 1 is `/v1_home/`. The current pages do not link to version 1.
 
-    python3 src/build_v5.py
+    python3 src/build_v6.py
 
-builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v5.py` again. Text still lives in `src/content.py`, so one change updates both designs.
+builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v6.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
 - Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`. The first scene starts as a tangle, then the connection forms and the lines fall into order. The lines also give way to the mouse. **Motion idea: one line.** The same line draws the circles around the figures, joins the four steps, draws the outlines of the cards and the headings, and draws the subject of every service page in one stroke.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
