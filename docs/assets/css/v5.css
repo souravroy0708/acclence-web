@@ -182,13 +182,13 @@
 @media (prefers-reduced-motion:no-preference){
   .stage canvas,.stage .still,.tags{transition:opacity .8s linear}
   .tour-hint{transition:opacity .4s linear,color 1.6s linear}
-  .v5 .dawn{animation:mistrise 2.5s linear}
+  .v5 .dawn{animation:mistrise 1.7s linear}
   .dusk .still{transition:none}
-  .dawn::before{transition:opacity 2.4s linear}
-  .dawn :is(.btn-clear,.dot,.tour-keys button,.tour-hint){transition:color .7s linear .5s,background-color .7s linear .5s}
+  .dawn::before{transition:opacity 1.6s linear}
+  .dawn :is(.btn-clear,.dot,.tour-keys button,.tour-hint){transition:color .5s linear .35s,background-color .5s linear .35s}
   /* the text leaves in its night colour and comes back in its day colour */
-  .v5 .dawn .hero-slide.on .hero-text>:is(.titles,p:not(.actions)){animation:daybreak 2.1s linear}
-  .dawn .stage::before{content:"";position:absolute;inset:0;background:radial-gradient(95% 100% at 70% 82%,#ffc07f,rgb(255 158 100/.75) 40%,rgb(240 150 120/.45) 72%,rgb(200 140 140/.25));opacity:0;animation:sunrise 3.4s ease-in-out}
+  .v5 .dawn .hero-slide.on .hero-text>:is(.titles,p:not(.actions)){animation:daybreak 1.45s linear}
+  .dawn .stage::before{content:"";position:absolute;inset:0;background:radial-gradient(95% 100% at 70% 82%,#ffc07f,rgb(255 158 100/.75) 40%,rgb(240 150 120/.45) 72%,rgb(200 140 140/.25));opacity:0;animation:sunrise 2.5s ease-in-out}
   .tour-hint::after{animation:wheel 1.9s ease-in-out infinite}
   /* the text of a stop stands up when the camera arrives, and lies down when it leaves */
   .v5 .hero-slide.on .big .rise{overflow:visible}

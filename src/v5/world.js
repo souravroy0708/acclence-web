@@ -99,7 +99,7 @@ export class World {
       a.addScaledVector(side, c.side); a.y += .2; e.set(spin, c.turn + spin, spin * .7);
       this.boxes.setMatrixAt(i, m.compose(a, q.setFromEuler(e), sc.setScalar(Math.max(.0001, size)))); halo.setXYZ(i, a.x, size > .3 ? a.y : -99, a.z);
     });
-    this.boxes.visible = this.boxes.visible && (this.intro > 5 || !this.o.stations || this.calm || this.p > .4); this.boxes.instanceMatrix.needsUpdate = true; halo.needsUpdate = true; this.halo.material.opacity = this.e.night * .5; this.halo.visible = this.e.night > .02 && this.boxes.visible;
+    this.boxes.visible = this.boxes.visible && (this.intro > 2.8 || !this.o.stations || this.calm || this.p > .4); this.boxes.instanceMatrix.needsUpdate = true; halo.needsUpdate = true; this.halo.material.opacity = this.e.night * .5; this.halo.visible = this.e.night > .02 && this.boxes.visible;
   }
 
   // ---- soft clouds below and between the islands
@@ -136,16 +136,17 @@ export class World {
   // a slow galaxy that leans towards the visitor
   disc() { return new THREE.Matrix4().makeTranslation(0, 2.4, -2.4).multiply(new THREE.Matrix4().makeRotationX(.85)).multiply(new THREE.Matrix4().makeRotationY(this.t * -.95)).multiply(new THREE.Matrix4().makeTranslation(0, -2.5, 0)); }
   spun(m, speed) { return m.clone().multiply(new THREE.Matrix4().makeRotationY(this.t * speed)); }
-  // intro: 0 the cubes swirl, 2.3 the logo stands, 3.3 they go home to their systems. born: seconds since the systems are joined
+  // seconds. intro: 0 the cubes swirl, 1.4 the logo stands, 1.9 they go home to their systems, 3.2 all islands are there.
+  // born: seconds since the systems are joined (about 3.7 after the start). The logo is complete 1.4 later, so the best moment comes within 5 seconds
   playSwarm(dt) {
     const sw = this.swarm, p = this.p; if (!sw) return; this.mark.updateWorldMatrix(true, false); const M = this.mark.matrixWorld, I = this.still, tour = this.o.stations && !this.calm; let whole = true, glow = 0; this.hit += dt;
     if (tour && p < .62) {
       if (this.join > .42 || p > .3) { this.born = Math.max(0, this.born) + dt * (p > .1 ? 2 : 1); } else this.born = -1;
-      const i = this.intro, b = this.born / 2.5;
+      const i = this.intro, b = this.born / 1.4;
       if (this.born >= 0) { if (b < 1) { sw.flow('homes', 'logo', b, { from: I, to: M, lag: 1.9, lift: 2.3, swirl: .34, sizeA: .02, sizeB: 1, out: 1.25, flash: smooth((b - .8) / .2) * .25 }); whole = false; glow = smooth((b - .4) / .5); this.hit = 0; } else glow = 1; }
-      else if (i < 2.4) { sw.flow('space', 'logo', i / 2.3, { from: this.disc(), to: M, lag: 1.3, lift: .5, swirl: .5, flash: smooth((i - 1.9) / .4) * .3 }); whole = false; glow = smooth((i - .8) / 1.3); this.hit = 0; }
-      else if (i < 3.35) glow = 1;
-      else { const k = (i - 3.35) / 2.1; sw.flow('logo', 'homes', k, { from: M, to: I, lag: 1.5, lift: 2, swirl: .4, sizeB: .02 }); whole = false; glow = 1 - smooth(k * 2.2); }
+      else if (i < 1.45) { sw.flow('space', 'logo', i / 1.4, { from: this.disc(), to: M, lag: 1.3, lift: .5, swirl: .5, flash: smooth((i - 1.1) / .3) * .3 }); whole = false; glow = smooth((i - .45) / .8); this.hit = 0; }
+      else if (i < 1.95) glow = 1;
+      else { const k = (i - 1.95) / 1.3; sw.flow('logo', 'homes', k, { from: M, to: I, lag: 1.5, lift: 2, swirl: .4, sizeB: .02 }); whole = false; glow = 1 - smooth(k * 2.2); }
       if (whole) { const q = this.hit, shrink = 1 - smooth(q / .5); sw.flow('logo', 'logo', 0, { from: M, to: M, out: (p > .04 ? 1 : shrink) * 1.25 }); }
     }
     if (tour && (p >= .62 || (whole && p > .04))) {
@@ -166,7 +167,7 @@ export class World {
   }
   playSky() {
     const n = this.e.night; this.stars.forEach((m, i) => { m.visible = n > .02; m.material.opacity = n * (.62 + .3 * Math.sin(this.t * (.9 + i * .5) + i * 2)); }); this.lamp.intensity = n * 15;
-    this.couriers.forEach((m, i) => { const [r, y, v, a, d] = m.userData.way, q = a + this.t * v * d; m.visible = !this.o.stations || (this.p < 3.6 && (this.intro > 5.6 || this.p > .4)); m.position.set(Math.cos(q) * r * 1.18, y + Math.sin(this.t * .8 + i) * .25, Math.sin(q) * r - 1); m.rotation.set(0, -q + (d > 0 ? 0 : PI), d * -.13); live(m, this.t); });
+    this.couriers.forEach((m, i) => { const [r, y, v, a, d] = m.userData.way, q = a + this.t * v * d; m.visible = !this.o.stations || (this.p < 3.6 && (this.intro > 3.3 || this.p > .4)); m.position.set(Math.cos(q) * r * 1.18, y + Math.sin(this.t * .8 + i) * .25, Math.sin(q) * r - 1); m.rotation.set(0, -q + (d > 0 ? 0 : PI), d * -.13); live(m, this.t); });
   }
 
   // ---- 2. Monitoring: a scan finds a fault, a drone repairs it, the line on the board is calm again
@@ -262,7 +263,7 @@ export class World {
     const s = this.path ||= this.stops(), i = Math.min(3, Math.floor(p)), f = smooth(clamp((p - i - .17) / .66)), [a, x] = s[i], [b, y] = s[Math.min(4, i + 1)];
     const high = Math.sin(f * PI), far = a.distanceTo(b); this.eye.lerpVectors(a, b, f); this.eye.y += high * far * .1; this.eye.z += high * far * .16; this.aim.lerpVectors(x, y, f);
     // the way to the first stop on load
-if (this.intro < 7 && p < .5) { const k = smooth((this.intro - 2.9) / 3.5), q = smooth(this.intro / 3.2); const near = V(mix(5.6, 2.6, q), mix(3.4, 3.9, q), mix(12.6, 11.2, q)).multiplyScalar(this.phone ? 1.12 : 1), high = Math.sin(k * PI); this.eye.lerpVectors(near, this.eye.clone(), k); this.eye.x -= high * 7; this.eye.y -= high * 1.5; this.aim.lerpVectors(V(0, 2.35, 0), this.aim.clone(), k); }
+if (this.intro < 4.3 && p < .5) { const k = smooth((this.intro - 1.7) / 2.3), q = smooth(this.intro / 2); const near = V(mix(5.6, 2.6, q), mix(3.4, 3.9, q), mix(12.6, 11.2, q)).multiplyScalar(this.phone ? 1.12 : 1), high = Math.sin(k * PI); this.eye.lerpVectors(near, this.eye.clone(), k); this.eye.x -= high * 7; this.eye.y -= high * 1.5; this.aim.lerpVectors(V(0, 2.35, 0), this.aim.clone(), k); }
     return f;
   }
   near(i) { return 1 - smooth((Math.abs(this.p - i) - .34) / .3); }
@@ -282,7 +283,7 @@ if (this.intro < 7 && p < .5) { const k = smooth((this.intro - 2.9) / 3.5), q = 
     // it leans into the curve between two stops, like a small plane
     const along = clamp((p % 1 - .17) / .66), lean = view.eye || p >= 4 ? 0 : Math.sin(along * PI) * [-.05, .045, .05, -.06][Math.floor(p)]; cam.rotateZ(lean);
     this.playSky();
-    this.islands.forEach((g, i) => { if (g.visible) live(g, this.t + 9); const up = !this.o.stations || this.calm || p > .5 ? 1 : clamp((this.intro - 3.1 - i * .17) / 1.1); g.position.y = PLACES[i][1].y + this.bob(i) - (1 - smooth(up)) * 9; g.scale.setScalar(Math.max(.001, .4 + .6 * pop(up))); if (up <= 0) { g.visible = false; return; } g.visible = p < 3.72 || !this.o.stations; });
+    this.islands.forEach((g, i) => { if (g.visible) live(g, this.t + 9); const up = !this.o.stations || this.calm || p > .5 ? 1 : clamp((this.intro - 1.85 - i * .08) / .9); g.position.y = PLACES[i][1].y + this.bob(i) - (1 - smooth(up)) * 9; g.scale.setScalar(Math.max(.001, .4 + .6 * pop(up))); if (up <= 0) { g.visible = false; return; } g.visible = p < 3.72 || !this.o.stations; });
     // the logo is the hero of the first picture: it grows when the systems are joined
     this.big = (this.big ?? 0) + ((this.o.stations && !this.calm && this.born >= 0 ? 1 - smooth((p - .15) / .5) : 0) - (this.big ?? 0)) * (this.born > 50 && p < .01 ? 1 : 1 - Math.exp(-dt * 3)); this.mark.scale.setScalar(1 + this.big * .5);
     const face = Math.atan2(cam.position.x, cam.position.z); this.mark.rotation.y = face * .8 + Math.sin(this.t * .55) * .16;
@@ -300,7 +301,7 @@ if (this.intro < 7 && p < .5) { const k = smooth((this.intro - 2.9) / 3.5), q = 
   // places of the labels on the screen: [x, y, strength]
   labels() {
     const out = [], v = V(0, 0, 0), e = this.e, put = (p, k) => { v.copy(p).project(e.camera); out.push([(v.x + 1) / 2 * e.w, (1 - v.y) / 2 * e.h, k]); };
-    PLACES.forEach(([, at, , h], i) => put(V(at.x, at.y + h + this.bob(i), at.z), (1 - smooth((this.p - .12) / .2)) * smooth((this.intro - 5.4 - i * .12) / .5)));
+    PLACES.forEach(([, at, , h], i) => put(V(at.x, at.y + h + this.bob(i), at.z), (1 - smooth((this.p - .12) / .2)) * smooth((this.intro - 3 - i * .05) / .35)));
     if (this.ship) { const k = this.near(2) ** 3, g = this.islands[4]; [V(-2.5, 1.0, 1.7), V(-1.35, 6.1, .5), V(1.05, this.phone ? 7.2 : 6.4, -1.25), V(2.1, 1.85, 1.6)].forEach(a => put(g.localToWorld(a), k)); }
     return out;
   }

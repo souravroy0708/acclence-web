@@ -1,0 +1,63 @@
+/* Version 2 only: a warm morning in the light version, a warm evening in the dark one. Loaded after v2.css.
+   When the films play instead of the points (.film, .no-points), or without JavaScript, the dark look of v2.css stays. */
+.v2{--dawn-a:#fffaf5;--dawn-b:#ffeedd;--dawn-c:#ffd2ac;--veil2:255 249 242;--word:#263045;--para:#474e62}
+@media screen{.v2[data-theme=dark]{--dawn-a:#241c2b;--dawn-b:#33232f;--dawn-c:#6b3526;--veil2:36 28 43;--word:#fff8f1;--para:#ecd9cc}}
+.has-js .xhero:not(.film),.has-js .top:has(.top-points):not(.no-points){background:radial-gradient(52% 74% at 72% 50%,var(--dawn-a),transparent),linear-gradient(118deg,var(--dawn-a) 12%,var(--dawn-b) 52%,var(--dawn-c));color:var(--word)}
+[data-theme=dark] .xhero:not(.film),[data-theme=dark] .top:has(.top-points):not(.no-points){background:radial-gradient(60% 80% at 84% 104%,#a14d2c,transparent 70%),linear-gradient(118deg,var(--dawn-a) 20%,var(--dawn-b) 58%,var(--dawn-c))}
+.has-js .xhero:not(.film) :is(.reel video,.words){display:none}
+.has-js .xhero:not(.film) .reel::after{display:none}
+/* text */
+.has-js .xhero:not(.film) .hero-text .big,.has-js .top:has(.top-points):not(.no-points) h1{color:var(--word);font-weight:600;text-shadow:none}
+.has-js .xhero:not(.film) .hero-text p:not(.big),.has-js .top:has(.top-points):not(.no-points) .top-text{color:var(--para);text-shadow:none!important}
+.has-js .top:has(.top-points):not(.no-points) :is(ol,nav a){color:var(--word)}
+.has-js :is(.xhero:not(.film),.top:has(.top-points):not(.no-points)) .btn-clear{color:var(--word);box-shadow:inset 0 0 0 1.5px currentColor}
+.has-js :is(.xhero:not(.film),.top:has(.top-points):not(.no-points)) .btn-clear::before{background:#263045}
+.has-js :is(.xhero:not(.film),.top:has(.top-points):not(.no-points)) .btn-clear:hover{color:#fff}
+.has-js :is(.xhero:not(.film),.top:has(.top-points):not(.no-points)) :focus-visible{outline-color:var(--word)}
+/* tabs */
+.has-js .xhero:not(.film) .slide-nav button,.has-js .xhero:not(.film) .dot[aria-current]{color:var(--word)}
+.has-js .xhero:not(.film) .dot[aria-current]{font-weight:700}
+.has-js .xhero:not(.film) .dot span{background:color-mix(in srgb,var(--word) 24%,transparent)}
+.has-js .xhero:not(.film) .dot span::after{background:#e9692c}
+/* names, figures, logos */
+.has-js .live-names b{padding:3px 9px;border-radius:12px;background:rgb(var(--veil2)/.82);color:var(--word);text-shadow:none}
+.has-js .live-names b.on{background:#263045;color:#fff}
+[data-theme=dark] .live-names b.on{background:#ffb877;color:#2a1d22}
+.has-js .xhero:not(.film) .hero-nums li{background:rgb(var(--veil2)/.86);box-shadow:0 14px 36px rgb(150 80 40/.16),inset 0 0 0 1px rgb(233 105 44/.28);color:var(--para)}
+.has-js .xhero:not(.film) .hero-nums strong{color:var(--word);font-weight:600}
+.has-js :is(.xhero:not(.film),.top:has(.top-points):not(.no-points)) .chip{box-shadow:0 12px 30px rgb(150 80 40/.2)}
+.has-js .live-glow,.has-js .top .live-glow{background:radial-gradient(circle var(--gr,300px) at var(--gx,70%) var(--gy,46%),rgb(255 255 255/.95),rgb(255 205 160/.5) 52%,transparent)}
+[data-theme=dark] .live-glow,[data-theme=dark] .top .live-glow{background:radial-gradient(circle var(--gr,300px) at var(--gx,70%) var(--gy,46%),rgb(255 140 70/.42),rgb(190 84 60/.24) 50%,transparent)}
+/* photos at the top of pages get the same morning light */
+.v2:not([data-theme=dark]) .top.has-photo{background:linear-gradient(118deg,var(--dawn-a),var(--dawn-b) 60%,var(--dawn-c));color:var(--word)}
+.v2:not([data-theme=dark]) .top.has-photo::before{background:linear-gradient(90deg,rgb(var(--veil2)) 32%,rgb(var(--veil2)/.84) 50%,rgb(255 226 200/.12) 80%)}
+.v2:not([data-theme=dark]) .top.has-photo :is(h1,ol,nav a){color:var(--word)}
+.v2:not([data-theme=dark]) .top.has-photo .top-text{color:var(--para)}
+.v2:not([data-theme=dark]) .top.has-photo :focus-visible{outline-color:var(--word)}
+
+/* sections that were dark navy */
+.v2 .explore,.v2 .wall-sec{background:linear-gradient(170deg,var(--dawn-a),var(--dawn-b) 76%);color:var(--para)}
+.v2 :is(.explore,.wall-sec) h2,.v2 .explore .more{color:var(--word)}
+.v2 :is(.explore,.wall-sec) :focus-visible{outline-color:var(--word)}
+.v2 .explore .side-tabs button{color:var(--para);border-color:color-mix(in srgb,var(--word) 20%,transparent)}
+.v2 .explore .side-tabs :is(button:hover,[aria-selected=true]){color:var(--word)}
+.v2 .explore .side-tabs [aria-selected=true]{border-color:#e9692c}
+.v2 .wall-sec :is(.wall-pause,.btn-clear){color:var(--word)}
+.v2 :is(.tiles,.cardrow,.guides1) a{background:var(--card);color:var(--text);box-shadow:0 14px 36px rgb(150 80 40/.12),0 0 0 1px rgb(233 105 44/.14)}
+.v2 :is(.tiles,.cardrow,.guides1) :is(h2,h3,strong),.v2 :is(.cardrow,.guides1) .read{color:var(--ink)}
+.v2:not([data-theme=dark]) :is(.tiles,.cardrow,.guides1) :is(.go,.kind){color:#b0420d}
+.v2[data-theme=dark] :is(.tiles,.cardrow,.guides1) :is(.go,.kind){color:#ffb187}
+.v2 .tiles a::after{display:none}
+.v2 .tiles a>div{margin-top:0;padding-top:20px}
+.v2[data-theme=dark] .art:not(.forming){filter:brightness(.88)}
+.v2:not(.v3) .art.forming{filter:opacity(.22)}
+
+@media (max-width:1000px) and (min-width:701px){.has-js .xhero:not(.film) .hero-text p:not(.big){text-shadow:none}}
+@media (max-width:700px){
+  .has-js .xhero:not(.film),.has-js .top:has(.top-points):not(.no-points){background:radial-gradient(90% 260px at 50% 190px,var(--dawn-a),transparent),linear-gradient(var(--dawn-c),var(--dawn-b) 300px,var(--dawn-a) 480px)}
+  [data-theme=dark] .xhero:not(.film),[data-theme=dark] .top:has(.top-points):not(.no-points){background:linear-gradient(#6b3526,var(--dawn-b) 300px,var(--dawn-a) 480px)}
+  .has-js .xhero:not(.film) .slide-pause{background:var(--dawn-a)}
+  .has-js .top:has(.top-points):not(.no-points) nav ol{background:rgb(var(--veil2)/.8)}
+  .v2:not([data-theme=dark]) .top.has-photo::before{background:linear-gradient(transparent 120px,rgb(var(--veil2)) 232px)}
+  .v2:not([data-theme=dark]) .top.has-photo nav ol{background:rgb(var(--veil2)/.86)}
+}

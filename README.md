@@ -168,7 +168,7 @@ Open `/v5_home/`. Same 27 pages and the same text, with a real-time 3D world. No
 
 - **Motion idea: one world you fly through.** Six systems stand on separate islands. Bridges build themselves, data crosses, and the scroll flies the camera to five places: integration, monitoring (a drone repairs a fault), results (scanned papers become data for three systems), nine platforms, and a book from which the whole world stands up. "Play the tour" does the flight alone.
 - **The logo animation (idea from version 2, now in 3D).** Thousands of small cubes swirl together into the Acclence logo, fly home to the six systems, and build the logo again when the systems are joined. Then they travel with the camera, circle every stop, and build the logo a last time over the book. On platform pages they build that platform's logo. Code: `src/v5/swarm.js` (the cubes) and `playSwarm` in `world.js` (the timeline).
-- **Night to day.** In the light version the opening starts at night and day breaks when the systems are joined (`dusk` and `dawn` in `v5.js` and `v5.css`). The dark version stays at night.
+- **Night to day.** In the light version the opening starts at night and day breaks when the systems are joined (`dusk` and `dawn` in `v5.js` and `v5.css`). The dark version stays at night. The whole story takes about 5 seconds: logo at 1.4, systems apart at 3.2, sunrise from 3.7, joined at 5.2. The times are in `playSwarm` and `fly` in `src/v5/world.js` and in `tick` in `docs/assets/js/v5.js`. If someone scrolls earlier, it runs faster.
 - Cubes fall out of the world and build the blocks with the four figures.
 - Islands and platform cards can be clicked with a mouse. Their links are in `home()` in `src/build_v5.py`; the menus have the same links.
 - Models have moving pieces (`k.part(...)` in `models.js`): the truck drives, the robot arm carries parcels, the laptop writes code, data travels over the layers.
@@ -183,6 +183,11 @@ Open `/v5_home/`. Same 27 pages and the same text, with a real-time 3D world. No
 **To rebuild every version after a change, run `python3 src/build_v5.py`.** Use this command from now on: the older ones remove the pages of newer versions.
 
 ## Design version 2
+
+**Warm look (January 2027).** Light version: a warm morning sky. Dark version: a warm evening. The points no longer stay points: when a shape is complete, the filled picture appears in it (cloud, database, servers, document, book, the Acclence sign).
+
+- Only version 2 loads these files: `docs/assets/css/v2-warm.css` (colours), `docs/assets/js/v2-solid.js` (the filled pictures) and `docs/assets/img/v2-warm/` (card pictures). `src/warm_v2.py` adds them as the last step of `src/build_v5.py`, because versions 3, 4 and 5 are made from the version 2 pages.
+- Without WebGL, or on a slow computer, the films and the dark look are used as before.
 
 Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in the colours of acclence.com (navy and orange), with moving openings. Version 1 and the current design are not changed by it.
 

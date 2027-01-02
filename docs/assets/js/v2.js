@@ -3,6 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+  const sun = () => document.documentElement.dataset.theme !== 'dark';   // the light version
   const smooth = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const seeded = n => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
   const still = () => calm.matches || (navigator.connection && navigator.connection.saveData);
@@ -19,8 +20,9 @@
     // the points of light: one picture for every tab. The films are the spare for browsers without WebGL
     const SCENES = ['opening', 'monitor', 'results', 'platforms', 'book'], REST = [14, 5.6, 3.1, .5, 1.9], board = $('.live', hero);
     let live = window.AcclencePoints ? window.AcclencePoints(board, hero, { opening: true, labels: $('.live-names', hero), results: $('.live-names', hero).dataset.results.split('|'), slide: name => slides[SCENES.indexOf(name)] }) : null;
-    const useFilm = () => { live = null; hero.classList.remove('is-live'); if (now < 0) return; const t = Math.max(0, pos); silent = false; stuck = 0; try { films[now].currentTime = t; } catch { /* not loaded yet */ } run(); };
-    hero.classList.toggle('is-live', !!live);
+    const useFilm = () => { live = null; hero.classList.remove('is-live'); hero.classList.add('film');   // the films are dark, so the text turns white again
+      if (now < 0) return; const t = Math.max(0, pos); silent = false; stuck = 0; try { films[now].currentTime = t; } catch { /* not loaded yet */ } run(); };
+    hero.classList.toggle('is-live', !!live); hero.classList.toggle('film', !live);
     board.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (live) useFilm(); });
     const figures = $$('.hero-nums strong', hero).map(n => ({ n, end: n.textContent })), chips = $$('.orbit li', hero);
     // what happens in the page together with the points: the figures count up when the data arrives, and one platform after the other is chosen
@@ -111,7 +113,7 @@
     let w = 0, h = 0, dustRaf = 0, before = 0;
     const specks = Array.from({ length: matchMedia('(max-width:700px)').matches ? 34 : 86 }, () => ({ x: R(), y: R(), r: .6 + R() * 1.1, v: 5 + R() * 15, a: R() * 6.28, s: .5 + R() * 1.6, p: R() * 6.28 }));
     const paint = t => {
-      g.clearRect(0, 0, w, h); g.fillStyle = '#fff';
+      g.clearRect(0, 0, w, h); g.fillStyle = sun() ? '#e9853f' : '#ffe2c4';
       specks.forEach(s => { g.globalAlpha = .35 + .55 * (.5 + .5 * Math.sin(t * s.s + s.p)); g.beginPath(); g.arc(s.x * w, s.y * h, s.r, 0, 7); g.fill(); });
     };
     const drift = time => {
@@ -248,7 +250,7 @@
         dots.forEach(p => {
           const k = Math.min(1, Math.max(0, (t - p.late) / 1.5)); if (!k) return;
           const e = k * k * (3 - 2 * k), a = p.a + (1 - ease(k)) * p.turn * 3, q = p.q * (1 + (1 - ease(k)) * .9), x = p.x + Math.cos(a) * q, y = p.y + Math.sin(a) * q;
-          g.globalAlpha = p.stays ? Math.min(1, k * 4) : Math.min(1, k * 4) * (1 - ease((k - .6) / .4)) * .8; g.fillStyle = p.stays ? '#e9692c' : k < .5 ? '#8fa0c6' : '#f0a070';
+          g.globalAlpha = p.stays ? Math.min(1, k * 4) : Math.min(1, k * 4) * (1 - ease((k - .6) / .4)) * .8; g.fillStyle = p.stays ? '#e9692c' : k < .5 ? (sun() ? '#3a4a6e' : '#d9b79c') : '#f0a070';
           g.beginPath(); g.arc(p.x0 + (x - p.x0) * ease(e * 1.1), p.y0 + (y - p.y0) * e, p.stays ? p.size * (.45 + .55 * smooth((k - .7) / .3)) : p.size, 0, 7); g.fill();
         });
         counts.forEach(({ n, end, to }, i) => { const k = ease((t - .5 - i * .13) / 1.6), v = k < 1 ? `${Math.round(to * k)}${/\D$/.test(end) ? '+' : ''}` : end; if (n.textContent !== v) n.textContent = v; });
@@ -265,7 +267,7 @@
       const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), k = Math.max(w / img.naturalWidth, h / img.naturalHeight), out = []; c.width = w; c.height = h;
       x.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
       const d = x.getImageData(0, 0, w, h).data, R = seeded(w * 7 + h);
-      for (let j = 3; j < h - 2; j += 4) for (let i = 3 + (j % 8 ? 2 : 0); i < w - 2; i += 4) { const o = (j * w + i) * 4, v = (d[o] * .3 + d[o + 1] * .59 + d[o + 2] * .11) / 255; if (v > .62) out.push({ x: i, y: j, v, r: R(), q: R() * 6.28 }); }
+      for (let j = 3; j < h - 2; j += 4) for (let i = 3 + (j % 8 ? 2 : 0); i < w - 2; i += 4) { const o = (j * w + i) * 4, v = (d[o] * .3 + d[o + 1] * .59 + d[o + 2] * .11) / 255; if (v < .5) out.push({ x: i, y: j, v: 1 - v, o: d[o] > 150, r: R(), q: R() * 6.28 }); }
       return out;
     };
     const run = (img, from) => {
@@ -277,12 +279,12 @@
       c.className = 'art-points'; c.width = w * d; c.height = h * d; c.style.cssText = `left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${w}px;height:${h}px`; img.after(c); g.scale(d, d); img.classList.add('forming');
       const time = from ? .95 : 1.35; let first = 0;
       const step = now => {
-        first ||= now; const t = (now - first) / 1000; g.clearRect(0, 0, w, h); g.fillStyle = '#fff3ea';
+        first ||= now; const t = (now - first) / 1000; g.clearRect(0, 0, w, h);
         dots.forEach(p => {
           let x = p.x, y = p.y, a = 1;
           if (from) { const q = Math.hypot(p.x - from.x, p.y - from.y), k = Math.exp(-(((q - t * 420) / 42) ** 2)) * 15 * (1 - t / time); x += (p.x - from.x) / (q + 1) * k; y += (p.y - from.y) / (q + 1) * k; }
           else { const k = ease((t - p.r * .4) / .9), far = (1 - k) * (60 + p.r * 110); x += Math.cos(p.q + k * 2) * far; y += Math.sin(p.q + k * 2) * far; a = k; }
-          g.globalAlpha = a * (.35 + .65 * p.v); g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill();
+          g.fillStyle = p.o ? '#e9692c' : '#263045'; g.globalAlpha = a * (.35 + .65 * p.v); g.beginPath(); g.arc(x, y, 1.7, 0, 7); g.fill();
         });
         if (t > time - .3) img.classList.remove('forming');
         c.style.opacity = Math.min(1, Math.max(0, (time - t) / .3));
@@ -319,8 +321,8 @@
     const link = (x1, y1, x2, y2, far, color) => { const q = Math.hypot(x1 - x2, y1 - y2); if (q > far) return; g.globalAlpha = (1 - q / far) * .62; g.strokeStyle = color; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
     const draw = () => {
       g.clearRect(0, 0, w, h); g.lineWidth = 1;
-      pts.forEach((p, i) => { for (let j = i + 1; j < pts.length; j++) link(p.x, p.y, pts[j].x, pts[j].y, 128, '#a9b3c8'); link(p.x, p.y, mx, my, 190, '#ff9a63'); });
-      pts.forEach(p => { g.globalAlpha = p.o ? .95 : .55; g.fillStyle = p.o ? '#ff9a63' : '#e3e7f0'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); });
+      pts.forEach((p, i) => { for (let j = i + 1; j < pts.length; j++) link(p.x, p.y, pts[j].x, pts[j].y, 128, sun() ? '#d8a27c' : '#b99a8c'); link(p.x, p.y, mx, my, 190, '#f08a4a'); });
+      pts.forEach(p => { g.globalAlpha = p.o ? .95 : .55; g.fillStyle = p.o ? '#f08a4a' : sun() ? '#c98d66' : '#ecd9c8'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); });
     };
     const tick = t => {
       const dt = Math.min(.05, (t - last) / 1000 || 0), k = smooth(left / 2); last = t; left -= dt;

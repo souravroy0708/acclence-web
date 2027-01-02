@@ -31,7 +31,7 @@
     // without 3D: one photo for every stop
     const picture = n => $$('.still', stage).forEach(i => { const to = i.src.replace(/stop-\d/, `stop-${n}`); if (i.src !== to) { i.src = to; i.animate?.([{ opacity: 0 }, { opacity: 1 }], calm.matches ? 0 : 500); } });
     // in the light version the story starts at night. Day breaks when the systems are joined
-    const dawn = slow => { if (!dusk) return; dusk = false; view.classList.toggle('dawn', !!slow); view.classList.remove('dusk'); if (e) { e.pace = slow ? 2.4 : .9; e.dark = dark(); setTimeout(() => { e.pace = .9; }, 2600); } };
+    const dawn = slow => { if (!dusk) return; dusk = false; view.classList.toggle('dawn', !!slow); view.classList.remove('dusk'); if (e) { e.pace = slow ? 1.6 : .9; e.dark = dark(); setTimeout(() => { e.pace = .9; }, 1800); } };
     const flat = () => { dawn(); view.classList.remove('dusk'); if (raf) cancelAnimationFrame(raf); raf = 0; const at = now, top = tour.getBoundingClientRect().top + scrollY, was = tour.offsetHeight, y = scrollY; tour.classList.remove('flying', 'in3d', 'between'); w = null; guideOff(); lead = null; const less = was - tour.offsetHeight; if (less > 0 && y > top) scrollTo({ top: y > top + less ? y - less : Math.max(0, top - 90), behavior: 'instant' }); titles.classList.remove('second'); dots.forEach((d, i) => d.style.setProperty('--fill', i === at ? 1 : 0)); picture(Math.max(0, at)); };
     const unit = () => (tour.offsetHeight - view.offsetHeight) / LAST, from = () => tour.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(view).top) || 0);
     const read = () => { want = flying() ? clamp((scrollY - from()) / unit(), 0, LAST) : now; };
@@ -58,9 +58,9 @@
       read(); p += (want - p) * (1 - Math.exp(-dt * 7)); if (Math.abs(want - p) < .0005) p = want;
       const near = Math.round(p); show(near); tour.classList.toggle('between', Math.abs(p - near) > .27); tour.classList.toggle('moved', want > .03); below();
       dots.forEach((d, i) => d.style.setProperty('--fill', clamp(p - i + .5)));
-      const move = frozen ? 0 : dt; intro += move * (p > .03 ? 4 : 1); w.intro = intro; if (intro > 7) joinAt += move;
+      const move = frozen ? 0 : dt; intro += move * (p > .03 ? 4 : 1); w.intro = intro; if (intro > 2.9) joinAt += move;
       // the systems join when the visitor starts to scroll, or by themselves after a few seconds
-      const target = Math.max(smooth((p - .03) / .42), smooth((joinAt - .5) / 2.6), p > .5 ? 1 : 0); join += clamp(target - join, -dt * 1.5, dt * 1.5); titles.classList.toggle('second', join > .55);
+      const target = Math.max(smooth((p - .03) / .42), smooth((joinAt - .1) / 1.4), p > .5 ? 1 : 0); join += clamp(target - join, -dt * 1.5, dt * 1.5); titles.classList.toggle('second', join > .55);
       if (near === 2) { const t = w.clocks[2]; figures.forEach(({ n, end }, i) => { const v = `${Math.round(parseInt(end, 10) * smooth((t - .9 - i * .4) / 1.5))}%`; if (n.textContent !== v) n.textContent = v; }); }
       w.update(move, p, join); if (dusk && (w.born >= 0 || p > .3)) dawn(true); place(); e.draw(dt); label();
       if (!document.hidden && clock > 1.5) e.judge(ms); if (e.dead) return flat();

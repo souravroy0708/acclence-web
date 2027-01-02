@@ -121,6 +121,8 @@ for page in sorted(OUT.glob("v2_*/index.html")):
     html = one(html, 'class="v2"', 'class="v2 v5"', "html class")
     html = one(html, '<link rel="stylesheet" href="../assets/css/v2.css">', '<link rel="stylesheet" href="../assets/css/v2.css">\n<link rel="stylesheet" href="../assets/css/v5.css">', "styles")
     html = one(html, "assets/js/v2.js", "assets/js/v5.js", "script")
+    # the 3D file starts to load at once, so the opening begins sooner
+    html = one(html, '<link rel="stylesheet" href="../assets/css/v5.css">', '<link rel="stylesheet" href="../assets/css/v5.css">\n<link rel="modulepreload" href="../assets/js/v5-world.js">', "preload")
     html = one(html, "assets/js/v2-assistant.js", "assets/js/v5-assistant.js", "assistant")
     folder = OUT / f"v5_{slug}"
     folder.mkdir()
@@ -138,3 +140,5 @@ assert n == 1, "version 2 has changed: when the chat opens"
 (OUT / "assets/js/v5-icons.json").write_text(json.dumps(shapes(sorted(CARD_ART)), ensure_ascii=False), encoding="utf-8")
 missing = sorted(n for n in CARD_ART if not (OUT / f"assets/img/v5/{n}.webp").exists())
 print(f"Built {made} version 5 pages: v5_home, v5_about-us ... in {OUT}" + (f". Pictures missing: {missing}" if missing else ""))
+
+import warm_v2  # noqa: E402,F401  the warm look of version 2, last because the versions above are made from its pages

@@ -1,9 +1,9 @@
 // Version 2: everything in this design is drawn with the same points of light, which stand for a company's data.
 // On the homepage they begin as six separate systems and build the Acclence "A". Then the same points build one picture for
 // every tab. At the top of other pages they build the subject of the page. Drawn with WebGL, so it reacts to the mouse.
-// Without WebGL, or on a slow computer, the films play instead (see v2.js).
+// When a shape is complete, a filled picture appears in it (v2-solid.js). Without WebGL, or on a slow computer, the films play instead (see v2.js).
 window.AcclencePoints = (canvas, host, options) => {
-  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
 
   // ---- Shapes made of points ----
@@ -160,9 +160,11 @@ window.AcclencePoints = (canvas, host, options) => {
   const vertex = `
 precision highp float;
 attribute vec4 aMark,aShape,aHome,aRand,aP,aQ;
-uniform float uIdP,uIdQ,uTP,uTQ,uMix,uWideP,uWideQ,uUnitP,uUnitQ,uDpr,uLeave,uPower,uN,uTurn;uniform vec2 uRes,uMidP,uMidQ,uRing,uTilt;uniform vec3 uBlast;uniform vec4 uMouse;
+uniform float uIdP,uIdQ,uTP,uTQ,uMix,uWideP,uWideQ,uUnitP,uUnitQ,uDpr,uLeave,uPower,uN,uTurn;uniform vec2 uRes,uMidP,uMidQ,uRing,uTilt;uniform vec3 uBlast;uniform vec4 uMouse;uniform vec2 uSolP,uSolQ;uniform float uDay;
 varying vec3 vCol;varying float vA,vHot,vSoft;
-struct Dot{vec3 p;vec3 col;float a,hot,size,still;};
+struct Dot{vec3 p;vec3 col;float a,hot,size,still,body;};   // body: 1 = part of a filled picture, 2 = part of the sign
+// by day the points have the colours of ink and embers, by night of candle light
+vec3 dye(vec3 c,float n){float warm=smoothstep(-.02,.36,c.r-c.b);vec3 day=mix(mix(vec3(.15,.19,.29),vec3(.30,.38,.55),n),mix(vec3(.86,.33,.08),vec3(.98,.53,.17),n),warm);vec3 night=mix(vec3(dot(c,vec3(.4,.4,.2)))*mix(vec3(1.18,.90,.72),vec3(1.12,.98,.84),n),c,warm*.9);return mix(night,day,uDay);}
 const vec3 ORANGE=vec3(1.,.45,.13),PEACH=vec3(1.,.80,.64),WHITE=vec3(.93,.95,1.);
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
 float hill(float x){return exp(-x*x);}
@@ -186,7 +188,7 @@ Dot opening(float T,float wide,vec4 halo,float hub){
   vec3 cold=mix(vec3(.40,.50,.74),vec3(.80,.87,1.),r.y*r.y);
   vec3 warm=mix(vec3(.90,.33,.09),vec3(1.,.62,.20),clamp(aMark.y*.62+.16+j.x*.3,0.,1.));
   warm=mix(warm,vec3(.93,.95,1.),leg);
-  vec3 p,col;float a=1.,hot=0.,size=1.;
+  vec3 p,col;float a=1.,hot=0.,size=1.,body=0.;
   if(hub>.5&&kind<.5){ // a frame of light around the logo of the platform
     float run=fract(halo.w*2.-T*.16),grow=1.+halo.z*.13;p=vec3(halo.x*uRing.x*grow,halo.y*uRing.y*grow,-.08*halo.z)+j*.012;
     hot=hill((run-.5)*6.)*.8;col=mix(cold,vec3(1.,.5,.16),.25+.75*hill((run-.5)*3.2));a=mix(.75,.3,halo.z*.5);size=.95;
@@ -196,6 +198,7 @@ Dot opening(float T,float wide,vec4 halo,float hub){
     vec3 first=mix(m,isl,out1)+side*sin(out1*3.14159)*.35*aHome.w+vec3(0.,0.,sin(out1*3.14159)*.7*r.y);
     vec3 c2=m*.55+side*aHome.w*.35+vec3(0.,0.,.25)+j*.05;
     p=T<go?first:bez(isl,c1,c2,m,u);
+    body=out1<.03?2.:out1>.97&&T<go-.12?1.:T-go-1.9>.5?2.:0.;
     float came=T-go-1.9,inMark=max(1.-ss(.0,.6,out1)*step(T,go),step(0.,came));
     col=mix(cold,warm,max(1.-out1,ss(.15,.8,u)));
     hot=(1.-ss(.0,.9,came))*step(0.,came)+.45*sin(u*3.14159);
@@ -217,15 +220,15 @@ Dot opening(float T,float wide,vec4 halo,float hub){
     a=ss(5.4,7.6,T)*ss(0.,.1,u)*(1.-ss(.86,1.,u))*mix(.5,.6,parcel);hot=parcel*.08;
     float way=exp(-pow((u-(1.-beat/.62))*9.,2.))*turnOn*step(beat,.75);hot+=way*1.1;a=min(1.,a+way*.7*ss(0.,.06,u));size=mix(.7,1.2,parcel);
   }
-  Dot d;d.p=p;d.col=col;d.a=a;d.hot=hot;d.size=size;d.still=step(.5,kind);return d;
+  Dot d;d.p=p;d.col=col;d.a=a;d.hot=hot;d.size=size;d.still=step(.5,kind);d.body=kind<.5?(hub>.5?0.:body):kind<1.5?1.:0.;return d;
 }
 Dot picture(float id,vec4 q,float t,float wide,vec3 r){
-  Dot d;d.p=q.xyz;d.col=mix(vec3(.40,.50,.74),vec3(.80,.87,1.),r.y*r.y);d.a=mix(.42,.8,r.y);d.hot=0.;d.size=1.;d.still=1.;
+  Dot d;d.p=q.xyz;d.col=mix(vec3(.40,.50,.74),vec3(.80,.87,1.),r.y*r.y);d.a=mix(.42,.8,r.y);d.hot=0.;d.size=1.;d.still=1.;d.body=0.;
   float part=floor(q.w/100.),rest=q.w-part*100.,group=floor(rest/10.),row=floor(rest-group*10.),f=fract(q.w);vec3 j=r-.5;
   if(id<1.5){ // ---- monitoring: a scan runs down the racks. One light turns into an alert, and the next scan settles it
     float c=mod(t+.4,3.1),plane=1.-2.1*ss(.1,2.,c),near=hill((q.y-plane)*11.)*step(c,2.1);
     float alarm=ss(1.5,1.7,t)*(1.-ss(3.8,4.0,t)),me=step(1.5,group)*step(group,2.5)*step(2.5,row)*step(row,3.5);
-    if(part<.5){d.a*=mix(.75,1.,r.x);d.hot=near*.75;d.col=mix(d.col,ORANGE,near*.8);d.col=mix(d.col,ORANGE,alarm*me*.8);d.hot+=alarm*me*(.35+.3*sin(t*8.));}
+    if(part<.5){d.body=1.;d.a*=mix(.75,1.,r.x);d.hot=near*.75;d.col=mix(d.col,ORANGE,near*.8);d.col=mix(d.col,ORANGE,alarm*me*.8);d.hot+=alarm*me*(.35+.3*sin(t*8.));}
     else if(part<1.5){float blink=step(.3,fract(f*5.3+group*.37+row*.61+t*(.35+f*.5)));d.a=.35+.6*blink;d.col=mix(WHITE,PEACH,step(.6,f));d.size=1.25;d.hot=near+.25*blink;d.col=mix(d.col,vec3(1.,.28,.06),alarm*me);d.hot+=alarm*me*.6;}
     else if(part<2.5){
       float u=(q.x+1.5)/3.,x=fract(u*4.)-.5,head=mod(t*.42,1.25),k=head-u;
@@ -239,7 +242,7 @@ Dot picture(float id,vec4 q,float t,float wide,vec3 r){
   }else if(id<2.5){ // ---- results: the document is read from top to bottom, and its data enters three systems by itself
     float c=mod(t,4.9),scan=.62-1.3*ss(.5,1.9,c),gone=ss(4.45,4.85,c),come=(1.-ss(0.,.4,c))*step(4.9,t);
     vec3 doc=vec3(-.98*wide,.02,0.);
-    if(part<1.5){
+    if(part<1.5){d.body=1.;
       float read=step(scan,q.y)*(1.-gone);
       d.col=mix(d.col,part>.5?ORANGE:PEACH,read*(part>.5?1.:.5));d.a=part>.5?.72:.62;
       d.hot=hill((q.y-scan)*16.)*step(.5,c)*step(c,1.95)*1.1+read*.12;
@@ -247,7 +250,7 @@ Dot picture(float id,vec4 q,float t,float wide,vec3 r){
     }else{
       vec3 sys=group<.5?vec3(.98*wide,.74,0.):group<1.5?vec3(1.10*wide,.0,0.):vec3(.98*wide,-.74,0.);
       float hit=2.35+group*.38,g=hill((c-hit-.25)*2.3),kept=ss(hit-.2,hit+.3,c)*(1.-gone);
-      if(part<2.5){d.p=turnY(q.xyz*(1.+.13*g),.16*sin(t*.7+group*2.))+sys;d.col=mix(d.col,PEACH,kept*.7);d.col=mix(d.col,ORANGE,g*.75);d.hot=g*.7+kept*.1;}
+      if(part<2.5){d.body=1.;d.p=turnY(q.xyz*(1.+.13*g),.16*sin(t*.7+group*2.))+sys;d.col=mix(d.col,PEACH,kept*.7);d.col=mix(d.col,ORANGE,g*.75);d.hot=g*.7+kept*.1;}
       else{
         float go=.75+group*.38+(.45-q.y)*.9,u=part<3.5?clamp((c-go-r.x*.45)/1.15,0.,1.):r.x;
         vec3 from=doc+vec3(mix(-.30,.30,r.z),q.y,0.),to=sys-vec3(.24,0.,0.);
@@ -268,22 +271,22 @@ Dot picture(float id,vec4 q,float t,float wide,vec3 r){
       float flash=me*ss(0.,.15,age)*(1.-ss(.85,1.,age));
       d.col=mix(d.col,ORANGE,part<1.5?flash:.35+.65*flash);d.a=(part<1.5?.26:.34)+.66*flash;d.hot=flash*.55;d.size=part<1.5?.75:.95+.35*flash;
     }else{
-      float s=min(R9.x,R9.y)*.50;d.p=turnY(q.xyz*s,.34*sin(t*.5));
+      d.body=1.;float s=min(R9.x,R9.y)*.50;d.p=turnY(q.xyz*s,.34*sin(t*.5));
       d.col=group>.5?WHITE:mix(vec3(.90,.33,.09),vec3(1.,.62,.20),clamp(q.y*.62+.2,0.,1.));d.a=mix(.6,.95,r.z);d.size=.86;d.still=0.;
       d.hot=.25*hill((age-.1)*5.);
     }
   }else if(id<4.5){ // ---- insights: an open book. One line after the other is read, and a page turns
     float c=mod(t,4.2),th=3.14159*ss(1.1,2.9,c),u=abs(q.x),sd=sign(q.x);vec3 b;
     float arch=.20*sin(u*2.75)*(1.-.3*u);
-    if(part<1.5){b=vec3(q.x*1.12,arch+q.z,q.y*.68);
+    if(part<1.5){d.body=1.;b=vec3(q.x*1.12,arch+q.z,q.y*.68);
       float line=group*9.+row,at9=mod(t*3.2,18.),lit=part<.5?hill((line-at9)*.9):0.;d.a=part<.5?.66:.6;d.col=mix(d.col,ORANGE,lit);d.hot=lit*.55;}
-    else if(part<2.5){float run=ss(.9,1.1,c)*(1.-ss(2.85,3.05,c)),bow=sin(u*3.14159)*.16*sin(th);
+    else if(part<2.5){d.body=1.;float run=ss(.9,1.1,c)*(1.-ss(2.85,3.05,c)),bow=sin(u*3.14159)*.16*sin(th);
       b=vec3(cos(th)*u*1.12-sin(th)*bow,sin(th)*u*1.12+arch*abs(cos(th))+cos(th)*bow*.5+.01,q.y*.68);d.a=run*.85;d.col=mix(d.col,PEACH,.7);d.hot=.14;}
     else{float life=fract(t*.13+q.y+f*.01);b=vec3(q.x*(.5+life*.75)+.07*sin(life*9.+f*6.),.12+life*1.55,q.z);d.a=ss(0.,.12,life)*(1.-ss(.55,1.,life))*.95;d.col=mix(ORANGE,WHITE,life);d.hot=.3*(1.-life);d.size=1.2;
       d.p=turnY(b,.18*sin(t*.3))*vec3(wide,1.,1.)-vec3(0.,.42,0.);return d;}
-    d.p=turnX(turnY(b,.16*sin(t*.3)),.80)-vec3(0.,.44,0.);d.p*=vec3(1.08,1.08,1.08);
+    d.p=turnX(turnY(b,.16*sin(t*.3)),.80)-vec3(0.,.44,0.);d.p*=.99;
   }else{ // ---- the subject of a page
-    if(part<.5){
+    if(part<.5){d.body=1.;
       float band=q.x*.7+q.y*.5,sweep=mod(t-1.6,4.4)*1.3-1.7;
       d.p=turnY(q.xyz,.30*sin(t*.55));d.col=mix(WHITE,ORANGE,ss(-.1,.9,q.x*.55+q.y*.35+.25+j.x*.5));d.a=mix(.55,.95,r.z);d.hot=hill((band-sweep)*5.)*.9*step(1.6,t);d.still=0.;
     }else{
@@ -299,10 +302,12 @@ vec4 place(vec3 p,vec2 mid,float unit){p=turnX(turnY(p,uTilt.x),uTilt.y);float e
 void main(){
   vec3 r=aRand.xyz,j=r-.5;
   Dot d=scene(uIdQ,aQ,uTQ,uWideQ);
+  // inside a filled picture only the bright points stay
+  d.a*=1.-(d.body>1.5?uSolQ.y:d.body>.5?uSolQ.x:0.)*(1.-.7*ss(.3,1.1,d.hot))*.97;
   float L=uLeave*uLeave;d.p*=1.+L*(1.1+r.x*2.6);d.p.z+=L*(.4+r.y*2.2);d.a*=1.-ss(.25,1.,uLeave);   // leaving: everything flies past the viewer
   vec4 at=place(d.p,uMidQ,uUnitQ);float unit=uUnitQ;
   if(uMix<1.){ // the same points fly from one picture into the next, in a wide turn
-    Dot o=scene(uIdP,aP,uTP,uWideP);vec4 was=place(o.p,uMidP,uUnitP);
+    Dot o=scene(uIdP,aP,uTP,uWideP);o.a*=1.-(o.body>1.5?uSolP.y:o.body>.5?uSolP.x:0.)*.94;vec4 was=place(o.p,uMidP,uUnitP);
     // a wave runs through the picture from left to right and carries the points along
     float lane=clamp(((was.x+at.x)*.5-uMidQ.x)/uUnitQ/3.2+.5,0.,1.),e=ss(0.,1.,clamp(uMix*1.9-lane*.66-r.x*.24,0.,1.)),arc=sin(e*3.14159);
     vec2 way=at.xy-was.xy,c=mix(was.xy,at.xy,e);float u=(c.x-uMidQ.x)/uUnitQ,v=(c.y-uMidQ.y)/uUnitQ;
@@ -318,23 +323,25 @@ void main(){
   s+=normalize(e2+1e-4)*ring*uMouse.w;d.hot+=ring*.9;
   vec2 px=uMidQ+vec2(s.x,-s.y)*uUnitQ;
   gl_Position=vec4(px.x/uRes.x*2.-1.,1.-px.y/uRes.y*2.,0.,1.);
-  float big=step(.985,r.z)*step(.4,d.still+step(.5,r.x))*step(uIdQ,.5);
+  float big=(1.-uDay*.75)*step(.985,r.z)*step(.4,d.still+step(.5,r.x))*step(uIdQ,.5);
   // points that fly close to the viewer, or far behind, are out of focus
   float soft=clamp(abs(at.z)*1.5-.45,0.,1.3)*(1.-d.still*.6)*(uMix<1.||uIdQ<.5?1.:.35);
   gl_PointSize=(1.9+r.y*1.5+big*5.)*d.size*at.w*(.72+.28*unit/240.)*uDpr*(1.+d.hot*.5)*(1.+soft*1.5)*1.5;
-  vCol=d.col;vA=d.a*uPower*(1.-big*.45)/(1.+soft*2.2);vHot=d.hot;vSoft=soft;
+  vCol=dye(d.col,r.y);vA=d.a*uPower*(1.-big*.45)/(1.+soft*2.2);vHot=d.hot;vSoft=soft;
 }`;
   const fragment = `
-precision mediump float;varying vec3 vCol;varying float vA,vHot,vSoft;
+precision mediump float;uniform highp float uDay;varying vec3 vCol;varying float vA,vHot,vSoft;
 void main(){
   float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
   float core=1.-smoothstep(mix(.22,.0,min(vSoft,1.)),mix(.58,.95,min(vSoft,1.)),d),halo=pow(1.-d,2.)*.4,k=(core+halo)*vA;
-  vec3 c=mix(vCol,vec3(1.,.95,.86),clamp(vHot*core*.75,0.,.9));
-  gl_FragColor=vec4(c*k*(1.+vHot*.5),k*.62);
+  vec3 c=mix(vCol,vec3(1.,.95,.86),clamp(vHot*core*.75,0.,.9));vec4 night=vec4(c*k*(1.+vHot*.5),k*.62);
+  // by day: round grains with a clear edge instead of glowing dots
+  float e=(1.-smoothstep(mix(.5,.1,min(vSoft,1.)),mix(.68,1.,min(vSoft,1.)),d))*min(1.,vA*1.25);vec3 n=mix(vCol,vec3(.97,.45,.10),clamp(vHot*.8,0.,.85));
+  gl_FragColor=mix(night,vec4(n*e,e),uDay);
 }`;
   const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
   const prog = gl.createProgram();
-  gl.attachShader(prog, make(gl.VERTEX_SHADER, vertex)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(prog);
+  gl.attachShader(prog, make(gl.VERTEX_SHADER, vertex)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, fragment)); ['aMark', 'aShape', 'aHome', 'aRand', 'aP', 'aQ'].forEach((n, i) => gl.bindAttribLocation(prog, i, n)); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getShaderInfoLog(gl.getAttachedShaders(prog)[0]), gl.getProgramInfoLog(prog)); return null; }
   gl.useProgram(prog);
   const attr = Object.fromEntries(['aMark', 'aShape', 'aHome', 'aRand', 'aP', 'aQ'].map(n => [n, gl.getAttribLocation(prog, n)]));
@@ -342,7 +349,13 @@ void main(){
   ['aMark', 'aShape', 'aHome', 'aRand'].forEach((n, i) => { gl.enableVertexAttribArray(attr[n]); gl.vertexAttribPointer(attr[n], 4, gl.FLOAT, false, STRIDE * 4, i * 16); });
   const feed = (n, buffer) => { if (buffer) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.enableVertexAttribArray(attr[n]); gl.vertexAttribPointer(attr[n], 4, gl.FLOAT, false, 0, 0); } else { gl.disableVertexAttribArray(attr[n]); gl.vertexAttrib4f(attr[n], 0, 0, 0, 0); } };
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const U = Object.fromEntries(['uIdP', 'uIdQ', 'uTP', 'uTQ', 'uMix', 'uWideP', 'uWideQ', 'uUnitP', 'uUnitQ', 'uDpr', 'uLeave', 'uPower', 'uN', 'uTurn', 'uRes', 'uMidP', 'uMidQ', 'uRing', 'uTilt', 'uBlast', 'uMouse'].map(n => [n, gl.getUniformLocation(prog, n)]));
+  const U = Object.fromEntries(['uIdP', 'uIdQ', 'uTP', 'uTQ', 'uMix', 'uWideP', 'uWideQ', 'uUnitP', 'uUnitQ', 'uDpr', 'uLeave', 'uPower', 'uN', 'uTurn', 'uRes', 'uMidP', 'uMidQ', 'uRing', 'uTilt', 'uBlast', 'uMouse', 'uSolP', 'uSolQ', 'uDay'].map(n => [n, gl.getUniformLocation(prog, n)]));
+
+  // ---- Filled pictures, and the colours of day and night ----
+  const solid = window.AcclenceSolid ? window.AcclenceSolid(gl, { icons: options.icons, homes, phone }) : null, root = document.documentElement;
+  let day = root.dataset.theme !== 'dark';
+  if (solid) { solid.paint(day); solid.fresh = () => api.draw(0); }
+  new MutationObserver(() => { const now = root.dataset.theme !== 'dark'; if (now === day) return; day = now; solid?.paint(day); api.draw(0); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   // ---- Scenes. Every scene knows its place: beside the text, or above it on phones and upright tablets ----
   let w = 0, h = 0, dpr = 1, limit = 1.75, count = total, ring = [1, 1], around = { n: 9, turn: 1.22173 };
@@ -441,8 +454,11 @@ void main(){
       mouse.on += (mouse.want - mouse.on) * k; mouse.x += ((mouse.px ?? 9) - mouse.x) * (1 - Math.exp(-dt * 12)); mouse.y += ((mouse.py ?? 9) - mouse.y) * (1 - Math.exp(-dt * 12));
       mouse.tx += (mouse.gx - mouse.tx) * k * .5; mouse.ty += (mouse.gy - mouse.ty) * k * .5;
       if (blast.age >= 0 && (blast.age += dt) > 3) blast.age = -1;
+      // filled pictures first, the points above them
+      let solQ = [0, 0], solP = [0, 0];
+      if (solid) { const tilt = [mouse.tx, mouse.ty]; if (mix < 1 && from.name) solP = solid.lay(from, 1 - smooth(0, .2, mix), tilt, ring, leave); solQ = solid.lay(to, smooth(.74, 1, mix), tilt, ring, leave); }
       feed('aQ', buffers[to.name]?.b); feed('aP', mix < 1 && buffers[from.name]?.b);
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (solid) { solid.draw(w, h); gl.useProgram(prog); } gl.uniform2f(U.uSolP, ...solP); gl.uniform2f(U.uSolQ, ...solQ); gl.uniform1f(U.uDay, day ? 1 : 0);
       gl.uniform1f(U.uIdP, from.id); gl.uniform1f(U.uIdQ, to.id); gl.uniform1f(U.uTP, from.t); gl.uniform1f(U.uTQ, to.t); gl.uniform1f(U.uMix, mix);
       gl.uniform1f(U.uWideP, from.wide); gl.uniform1f(U.uWideQ, to.wide); gl.uniform1f(U.uUnitP, from.unit); gl.uniform1f(U.uUnitQ, to.unit); gl.uniform2f(U.uMidP, ...from.mid); gl.uniform2f(U.uMidQ, ...to.mid);
       gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uLeave, leave); gl.uniform1f(U.uPower, count < total ? 1.15 : 1); gl.uniform1f(U.uN, around.n); gl.uniform1f(U.uTurn, around.turn); gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uRing, ...ring); gl.uniform2f(U.uTilt, mouse.tx, mouse.ty);
