@@ -160,7 +160,27 @@ Open `/v4_home/`. Same 27 pages and the same text, with a real-time 3D world. No
 - Browsers without 3D, slow computers, "reduce motion" and data saving get photos of the same scenes (`docs/assets/img/v4/`) with tabs. A slow computer first gets a simpler picture, then the photos.
 - The chat opens by itself after the tour, so it never covers the scene.
 
-**To rebuild every version after a change, run `python3 src/build_v4.py`.** Use this command from now on: the older ones remove the pages of newer versions.
+## Design version 5
+
+Version 4 is the first 3D world. Version 5 is the same world with the logo animation, night to day, moving models and clickable islands.
+
+Open `/v5_home/`. Same 27 pages and the same text, with a real-time 3D world. Nothing is a film: the visitor's own computer draws it live.
+
+- **Motion idea: one world you fly through.** Six systems stand on separate islands. Bridges build themselves, data crosses, and the scroll flies the camera to five places: integration, monitoring (a drone repairs a fault), results (scanned papers become data for three systems), nine platforms, and a book from which the whole world stands up. "Play the tour" does the flight alone.
+- **The logo animation (idea from version 2, now in 3D).** Thousands of small cubes swirl together into the Acclence logo, fly home to the six systems, and build the logo again when the systems are joined. Then they travel with the camera, circle every stop, and build the logo a last time over the book. On platform pages they build that platform's logo. Code: `src/v5/swarm.js` (the cubes) and `playSwarm` in `world.js` (the timeline).
+- **Night to day.** In the light version the opening starts at night and day breaks when the systems are joined (`dusk` and `dawn` in `v5.js` and `v5.css`). The dark version stays at night.
+- Cubes fall out of the world and build the blocks with the four figures.
+- Islands and platform cards can be clicked with a mouse. Their links are in `home()` in `src/build_v5.py`; the menus have the same links.
+- Models have moving pieces (`k.part(...)` in `models.js`): the truck drives, the robot arm carries parcels, the laptop writes code, data travels over the layers.
+- Light version = day, dark version = night with lit windows and stars.
+- Every inner page has its own 3D scene at the top. It follows the mouse and can be turned by pulling. The cards carry small models. Below, cards and headings stand up like paper in a pop-up book.
+- Models, camera and events: `src/v5/*.js` (`models.js` has the islands, `world.js` the places, events and camera stops). All models are made in code for Acclence; no bought or borrowed 3D files. After a change there, run `src/v5/build.sh`. It makes `docs/assets/js/v5-world.js` and needs Node once.
+- Uses three.js (MIT License), stored in the site. Nothing loads from another server.
+- Which scene a page gets: `TOP` in `src/build_v5.py`. Look: `docs/assets/css/v5.css`. Motion and controls: `docs/assets/js/v5.js`.
+- Browsers without 3D, slow computers, "reduce motion" and data saving get photos of the same scenes (`docs/assets/img/v5/`) with tabs. A slow computer first gets a simpler picture, then the photos.
+- The chat opens by itself after the tour, so it never covers the scene.
+
+**To rebuild every version after a change, run `python3 src/build_v5.py`.** Use this command from now on: the older ones remove the pages of newer versions.
 
 ## Design version 2
 
@@ -171,15 +191,15 @@ Open `/v2_home/`. It has the same 27 pages and the same content as version 1, in
 - **If a computer is too slow or has no WebGL**, films play instead. Visitors who ask their device for less motion see finished pictures without movement.
 - **Chat** opens by itself as before. On the homepage it waits about 18 seconds, until the opening has finished, because it would cover it.
 
-To rebuild, run `python3 src/build_v4.py` (see version 4).
+To rebuild, run `python3 src/build_v5.py` (see version 5).
 
 ## Design version 1 (for review, next to the current website)
 
 A second design with the same text. Every page exists twice: `/about-us/` is the current design and `/v1_about-us/` is version 1. The homepage of version 1 is `/v1_home/`. The current pages do not link to version 1.
 
-    python3 src/build_v4.py
+    python3 src/build_v5.py
 
-builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v4.py` again. Text still lives in `src/content.py`, so one change updates both designs.
+builds every design. Use this command from now on: `src/build.py` alone writes the current pages and removes the `v1_` folders, until you run `build_v5.py` again. Text still lives in `src/content.py`, so one change updates both designs.
 
 - Templates: `src/build_v1.py`. Look: `docs/assets/css/v1.css` (colors at the top). Moving lines, side tabs and sliding cards: `docs/assets/js/v1.js`. The first scene starts as a tangle, then the connection forms and the lines fall into order. The lines also give way to the mouse. **Motion idea: one line.** The same line draws the circles around the figures, joins the four steps, draws the outlines of the cards and the headings, and draws the subject of every service page in one stroke.
 - Pictures: `docs/assets/img/v1/`, made for Acclence. Fonts: Red Hat Display and Red Hat Text, free under the SIL Open Font License.
